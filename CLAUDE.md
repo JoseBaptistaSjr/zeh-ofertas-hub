@@ -1,0 +1,216 @@
+# CLAUDE.md — Zeh Ofertas Hub
+
+> Guia de colaboração para desenvolvimento assistido por IA.
+> Este arquivo é lido automaticamente pelo **Claude Code** a cada sessão.
+
+---
+
+## Contexto do Projeto
+
+**Zeh Ofertas Hub** é uma plataforma de agregação e curadoria de ofertas/promoções.
+O objetivo é centralizar produtos com desconto de múltiplas fontes, permitindo que usuários encontrem as melhores oportunidades de compra em um único lugar.
+
+- **Stack principal:** NestJS 11 · TypeScript 5.7 · Node.js (ES2023)
+- **Padrão arquitetural:** Clean Architecture com módulos NestJS
+- **Fase atual:** Scaffolding inicial — estrutura de domínio em construção
+
+---
+
+## Instruções de Estilo e Arquitetura
+
+### Clean Architecture
+
+Organizar o código em camadas bem definidas e com dependências unidirecionais:
+
+```
+src/
+├── modules/               # Módulos de domínio (ex: offers, users, sources)
+│   └── <module>/
+│       ├── domain/        # Entidades, interfaces de repositório, value objects
+│       ├── application/   # Use cases, DTOs, ports (interfaces de serviço)
+│       ├── infrastructure/# Repositórios concretos, adaptadores externos, ORM
+│       └── presentation/  # Controllers, Guards, Pipes, Serializers
+├── shared/                # Utilitários transversais (filtros, interceptors, helpers)
+└── main.ts
+```
+
+**Regra de ouro:** camadas internas (`domain`, `application`) nunca importam de camadas externas (`infrastructure`, `presentation`).
+
+### Padrões NestJS
+
+- Usar `@Module`, `@Injectable`, `@Controller` de forma coesa e sem acoplamentos circulares.
+- Preferir **injeção de dependência por interface** (tokens `InjectionToken`) em vez de classes concretas nas camadas de domínio.
+- DTOs devem usar **class-validator** + **class-transformer** para validação automática via `ValidationPipe`.
+- Respostas padronizadas via **Interceptors** (`TransformInterceptor`).
+- Erros de domínio mapeados para exceções HTTP via **ExceptionFilter** global.
+
+### TypeScript
+
+- **`strict: true`** como meta progressiva — habilitar flags gradualmente conforme o projeto amadurece.
+- Flags já ativas: `strictNullChecks`, `forceConsistentCasingInFileNames`, `isolatedModules`.
+- Evitar `any` sempre que possível; preferir `unknown` com type guards explícitos.
+- Usar `readonly` em propriedades de entidades e value objects.
+- Interfaces para contratos de domínio; `type` para unions e aliases simples.
+- Nomear generics de forma descritiva: `TEntity`, `TResult`, `TPayload`.
+
+### Convenções de Código
+
+| Categoria          | Convenção                                      |
+|--------------------|------------------------------------------------|
+| Arquivos           | `kebab-case.ts` (ex: `create-offer.use-case.ts`) |
+| Classes            | `PascalCase`                                   |
+| Interfaces         | `IPascalCase` (prefixo `I`)                    |
+| Variáveis/funções  | `camelCase`                                    |
+| Constantes         | `SCREAMING_SNAKE_CASE`                         |
+| Enums              | `PascalCase` com valores `SCREAMING_SNAKE_CASE`|
+
+---
+
+## Comandos Úteis
+
+### Desenvolvimento
+
+```bash
+# Instalar dependências
+npm install
+
+# Iniciar em modo watch (desenvolvimento)
+npm run start:dev
+
+# Iniciar em modo debug
+npm run start:debug
+
+# Build de produção
+npm run build
+
+# Executar build compilado
+npm run start:prod
+```
+
+### Qualidade de Código
+
+```bash
+# Lint com autofix
+npm run lint
+
+# Formatar com Prettier
+npm run format
+
+# Testes unitários
+npm run test
+
+# Testes em modo watch
+npm run test:watch
+
+# Cobertura de testes
+npm run test:cov
+
+# Testes E2E
+npm run test:e2e
+```
+
+### Docker (a configurar)
+
+```bash
+# Subir todos os serviços (app + banco + cache)
+docker compose up -d
+
+# Rebuild forçado após mudanças no Dockerfile
+docker compose up -d --build
+
+# Ver logs em tempo real
+docker compose logs -f app
+
+# Derrubar todos os containers e volumes
+docker compose down -v
+```
+
+### Banco de Dados (a configurar)
+
+```bash
+# Rodar migrações pendentes
+npm run migration:run
+
+# Gerar nova migration a partir das entidades
+npm run migration:generate -- src/migrations/NomeDaMigration
+
+# Reverter última migration
+npm run migration:revert
+
+# Seed de dados iniciais
+npm run seed
+```
+
+---
+
+## AI Workflow — Desenvolvimento Assistido por Claude Code
+
+Este projeto utiliza o **[Claude Code](https://claude.ai/code)** como copiloto primário de engenharia de software, integrando IA ao ciclo de vida de desenvolvimento (SDLC) em todas as suas fases.
+
+### Princípios de Colaboração
+
+1. **Este arquivo é a fonte da verdade** para convenções e decisões arquiteturais. O Claude Code o lê automaticamente e o respeita em todas as sessões.
+2. **Iteração incremental:** tarefas grandes são decompostas em etapas verificáveis antes de qualquer geração de código.
+3. **Revisão humana obrigatória** em mudanças que afetem: autenticação, permissões, configurações de infraestrutura e variáveis de ambiente.
+
+### Onde a IA Agrega Mais Valor
+
+| Fase do SDLC          | Aplicação                                                          |
+|-----------------------|--------------------------------------------------------------------|
+| **Design**            | Modelagem de domínio, sugestão de estruturas de módulos            |
+| **Boilerplate**       | Geração de módulos, controllers, use-cases e DTOs seguindo padrões |
+| **Implementação**     | Completar lógica de negócio a partir de interfaces pré-definidas   |
+| **Code Review**       | Revisão de conformidade com Clean Architecture e padrões do projeto|
+| **Testes**            | Geração de testes unitários e E2E com base nos contratos de domínio|
+| **Refatoração**       | Identificar violações de camada e sugerir correções pontuais       |
+| **Documentação**      | Geração de JSDoc, OpenAPI annotations e changelogs                 |
+
+### Fluxo de Trabalho Recomendado
+
+```
+1. Descreva o requisito em linguagem natural
+       ↓
+2. Claude propõe a estrutura de arquivos e interfaces
+       ↓
+3. Revisão e aprovação humana do contrato/design
+       ↓
+4. Claude implementa o código seguindo este CLAUDE.md
+       ↓
+5. Claude gera testes unitários para a implementação
+       ↓
+6. Revisão final, ajustes e commit
+```
+
+### Restrições para o Assistente
+
+- **Nunca** commitar automaticamente sem instrução explícita do desenvolvedor.
+- **Nunca** expor segredos, tokens ou credenciais em código ou logs.
+- **Sempre** perguntar antes de executar operações destrutivas (drop de tabelas, reset de banco, remoção de branches).
+- Ao gerar código, seguir **rigorosamente** as convenções definidas neste arquivo.
+- Preferir editar arquivos existentes a criar novos desnecessariamente.
+
+---
+
+## Variáveis de Ambiente
+
+Nunca commitar `.env`. Usar `.env.example` como referência pública:
+
+```env
+# Aplicação
+PORT=3000
+NODE_ENV=development
+
+# Banco de Dados
+DATABASE_URL=postgresql://user:password@localhost:5432/zeh_ofertas
+
+# Cache
+REDIS_URL=redis://localhost:6379
+
+# Autenticação
+JWT_SECRET=change_me_in_production
+JWT_EXPIRES_IN=7d
+```
+
+---
+
+*Mantido em sincronia com as decisões de arquitetura do projeto. Atualize este arquivo sempre que uma nova convenção for estabelecida.*
