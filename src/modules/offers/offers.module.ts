@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { HttpModule } from '@nestjs/axios';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { OFFERS_REPOSITORY } from './domain/offers-repository.interface';
 import { OfferSchema } from './infrastructure/persistence/offer.schema';
@@ -7,16 +8,18 @@ import { CreateOfferUseCase } from './application/use-cases/create-offer.use-cas
 import { ListOffersUseCase } from './application/use-cases/list-offers.use-case';
 import { UpdateOfferUseCase } from './application/use-cases/update-offer.use-case';
 import { DeleteOfferUseCase } from './application/use-cases/delete-offer.use-case';
+import { PublishOfferUseCase } from './application/use-cases/publish-offer.use-case';
 import { OffersController } from './presentation/offers.controller';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([OfferSchema])],
+  imports: [HttpModule, TypeOrmModule.forFeature([OfferSchema])],
   controllers: [OffersController],
   providers: [
     CreateOfferUseCase,
     ListOffersUseCase,
     UpdateOfferUseCase,
     DeleteOfferUseCase,
+    PublishOfferUseCase,
     {
       provide: OFFERS_REPOSITORY,
       useClass: TypeOrmOffersRepository,

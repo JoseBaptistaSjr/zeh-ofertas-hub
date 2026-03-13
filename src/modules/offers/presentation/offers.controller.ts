@@ -3,6 +3,7 @@ import { CreateOfferUseCase } from '../application/use-cases/create-offer.use-ca
 import { ListOffersUseCase, ListOffersResult } from '../application/use-cases/list-offers.use-case';
 import { UpdateOfferUseCase } from '../application/use-cases/update-offer.use-case';
 import { DeleteOfferUseCase } from '../application/use-cases/delete-offer.use-case';
+import { PublishOfferUseCase } from '../application/use-cases/publish-offer.use-case';
 import { CreateOfferDto } from '../application/dto/create-offer.dto';
 import { ListOffersDto } from '../application/dto/list-offers.dto';
 import { UpdateOfferDto } from '../application/dto/update-offer.dto';
@@ -14,12 +15,13 @@ export class OffersController {
     private readonly listOffersUseCase: ListOffersUseCase,
     private readonly updateOfferUseCase: UpdateOfferUseCase,
     private readonly deleteOfferUseCase: DeleteOfferUseCase,
+    private readonly publishOfferUseCase: PublishOfferUseCase,
   ) {}
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  async create(@Body() dto: CreateOfferDto): Promise<void> {
-    await this.createOfferUseCase.execute(dto);
+  async create(@Body() dto: CreateOfferDto) {
+    return this.createOfferUseCase.execute(dto);
   }
 
   @Get()
@@ -41,5 +43,11 @@ export class OffersController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async delete(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     await this.deleteOfferUseCase.execute(id);
+  }
+
+  @Post(':id/publish')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async publish(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    await this.publishOfferUseCase.execute(id);
   }
 }

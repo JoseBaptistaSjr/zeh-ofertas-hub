@@ -8,8 +8,8 @@ import { OfferSchema } from '../persistence/offer.schema';
 export class TypeOrmOffersRepository implements IOffersRepository {
   constructor(private readonly dataSource: DataSource) {}
 
-  async save(offer: Offer): Promise<void> {
-    await this.dataSource.getRepository(OfferSchema).save(offer);
+  async save(offer: Offer): Promise<Offer> {
+    return this.dataSource.getRepository(OfferSchema).save(offer);
   }
 
   async findById(id: string): Promise<Offer | null> {

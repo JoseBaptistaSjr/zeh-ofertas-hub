@@ -5,3 +5,4 @@ export * from './use-cases/create-offer.use-case';
 export * from './use-cases/list-offers.use-case';
 export * from './use-cases/update-offer.use-case';
 export * from './use-cases/delete-offer.use-case';
+export * from './use-cases/publish-offer.use-case';

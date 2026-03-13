@@ -11,7 +11,7 @@ export class CreateOfferUseCase {
     private readonly offersRepository: IOffersRepository,
   ) {}
 
-  async execute(dto: CreateOfferDto): Promise<void> {
+  async execute(dto: CreateOfferDto): Promise<Offer> {
     const now = new Date();
 
     const offer = new Offer({
@@ -27,6 +27,6 @@ export class CreateOfferUseCase {
       updatedAt: now,
     });
 
-    await this.offersRepository.save(offer);
+    return this.offersRepository.save(offer);
   }
 }
