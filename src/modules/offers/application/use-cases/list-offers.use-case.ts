@@ -19,8 +19,8 @@ export class ListOffersUseCase {
   ) {}
 
   async execute(dto: ListOffersDto): Promise<ListOffersResult> {
-    const { page, limit } = dto;
-    const { data, total } = await this.offersRepository.findAll(page, limit);
+    const { page, limit, store, status, search } = dto;
+    const { data, total } = await this.offersRepository.findAll(page, limit, { store, status, search });
 
     return { data, total, page, limit };
   }

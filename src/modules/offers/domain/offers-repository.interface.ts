@@ -1,8 +1,16 @@
 import { Offer } from './offer.entity';
+import { OfferStore } from './offer-store.enum';
+import { OfferStatus } from './offer-status.enum';
 
 export const OFFERS_REPOSITORY = Symbol('OFFERS_REPOSITORY');
 
+export interface OfferFilters {
+  store?: OfferStore;
+  status?: OfferStatus;
+  search?: string;
+}
+
 export interface IOffersRepository {
   save(offer: Offer): Promise<void>;
-  findAll(page: number, limit: number): Promise<{ data: Offer[]; total: number }>;
+  findAll(page: number, limit: number, filters?: OfferFilters): Promise<{ data: Offer[]; total: number }>;
 }

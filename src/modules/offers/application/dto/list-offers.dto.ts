@@ -1,5 +1,7 @@
-import { IsInt, IsOptional, Max, Min } from 'class-validator';
+import { IsEnum, IsInt, IsOptional, IsString, Max, Min, MinLength } from 'class-validator';
 import { Type } from 'class-transformer';
+import { OfferStore } from '../../domain/offer-store.enum';
+import { OfferStatus } from '../../domain/offer-status.enum';
 
 export class ListOffersDto {
   @IsOptional()
@@ -14,4 +16,17 @@ export class ListOffersDto {
   @Min(1)
   @Max(100)
   limit: number = 20;
+
+  @IsOptional()
+  @IsEnum(OfferStore)
+  store?: OfferStore;
+
+  @IsOptional()
+  @IsEnum(OfferStatus)
+  status?: OfferStatus;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(3)
+  search?: string;
 }
