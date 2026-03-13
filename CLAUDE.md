@@ -234,6 +234,7 @@ Este projeto utiliza o **[Claude Code](https://claude.ai/code)** como copiloto p
 - Ao gerar código, seguir **rigorosamente** as convenções definidas neste arquivo.
 - Preferir editar arquivos existentes a criar novos desnecessariamente.
 - Ao criar ou modificar significativamente um módulo, atualizar a seção **"Módulos do Projeto"** deve ser a **última tarefa da sessão**, documentando apenas o que foi efetivamente criado.
+- Sempre que um novo endpoint for criado ou removido, atualizar o arquivo **`api-requests.http`** com um exemplo funcional da nova rota, seguindo o padrão já estabelecido no arquivo.
 
 ---
 
