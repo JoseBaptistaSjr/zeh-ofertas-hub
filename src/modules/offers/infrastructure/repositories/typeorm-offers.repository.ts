@@ -11,4 +11,14 @@ export class TypeOrmOffersRepository implements IOffersRepository {
   async save(offer: Offer): Promise<void> {
     await this.dataSource.getRepository(OfferSchema).save(offer);
   }
+
+  async findAll(page: number, limit: number): Promise<{ data: Offer[]; total: number }> {
+    const [data, total] = await this.dataSource.getRepository(OfferSchema).findAndCount({
+      order: { createdAt: 'DESC' },
+      skip: (page - 1) * limit,
+      take: limit,
+    });
+
+    return { data, total };
+  }
 }

@@ -20,7 +20,7 @@ O objetivo é centralizar produtos com desconto de múltiplas fontes, permitindo
 
 > Mantenha esta seção atualizada sempre que um novo módulo for criado em `src/modules/`.
 
-- **`offers`** — gestão, curadoria e persistência de ofertas de e-commerce. Endpoint ativo: `POST /offers`.
+- **`offers`** — gestão, curadoria e persistência de ofertas de e-commerce. Endpoints ativos: `POST /offers`, `GET /offers?page=1&limit=20`.
 
 ---
 

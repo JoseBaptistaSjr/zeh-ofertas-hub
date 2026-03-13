@@ -4,6 +4,7 @@ import { OFFERS_REPOSITORY } from './domain/offers-repository.interface';
 import { OfferSchema } from './infrastructure/persistence/offer.schema';
 import { TypeOrmOffersRepository } from './infrastructure/repositories/typeorm-offers.repository';
 import { CreateOfferUseCase } from './application/use-cases/create-offer.use-case';
+import { ListOffersUseCase } from './application/use-cases/list-offers.use-case';
 import { OffersController } from './presentation/offers.controller';
 
 @Module({
@@ -11,6 +12,7 @@ import { OffersController } from './presentation/offers.controller';
   controllers: [OffersController],
   providers: [
     CreateOfferUseCase,
+    ListOffersUseCase,
     {
       provide: OFFERS_REPOSITORY,
       useClass: TypeOrmOffersRepository,
