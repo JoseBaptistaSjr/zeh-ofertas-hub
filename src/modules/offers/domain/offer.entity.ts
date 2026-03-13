@@ -12,6 +12,7 @@ export class Offer {
   readonly imageUrl: string;
   readonly store: OfferStore;
   readonly status: OfferStatus;
+  readonly clicks: number;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 
@@ -24,6 +25,7 @@ export class Offer {
     imageUrl: string;
     store: OfferStore;
     status: OfferStatus;
+    clicks?: number;
     createdAt: Date;
     updatedAt: Date;
   }) {
@@ -36,6 +38,7 @@ export class Offer {
       this.imageUrl = props.imageUrl;
       this.store = props.store;
       this.status = props.status;
+      this.clicks = props.clicks ?? 0;
       this.createdAt = props.createdAt;
       this.updatedAt = props.updatedAt;
     }

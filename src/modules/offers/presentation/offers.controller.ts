@@ -1,9 +1,10 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, Redirect } from '@nestjs/common';
 import { CreateOfferUseCase } from '../application/use-cases/create-offer.use-case';
 import { ListOffersUseCase, ListOffersResult } from '../application/use-cases/list-offers.use-case';
 import { UpdateOfferUseCase } from '../application/use-cases/update-offer.use-case';
 import { DeleteOfferUseCase } from '../application/use-cases/delete-offer.use-case';
 import { PublishOfferUseCase } from '../application/use-cases/publish-offer.use-case';
+import { TrackOfferUseCase } from '../application/use-cases/track-offer.use-case';
 import { CreateOfferDto } from '../application/dto/create-offer.dto';
 import { ListOffersDto } from '../application/dto/list-offers.dto';
 import { UpdateOfferDto } from '../application/dto/update-offer.dto';
@@ -16,6 +17,7 @@ export class OffersController {
     private readonly updateOfferUseCase: UpdateOfferUseCase,
     private readonly deleteOfferUseCase: DeleteOfferUseCase,
     private readonly publishOfferUseCase: PublishOfferUseCase,
+    private readonly trackOfferUseCase: TrackOfferUseCase,
   ) {}
 
   @Post()
@@ -49,5 +51,12 @@ export class OffersController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async publish(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     await this.publishOfferUseCase.execute(id);
+  }
+
+  @Get(':id/track')
+  @Redirect()
+  async track(@Param('id', ParseUUIDPipe) id: string) {
+    const url = await this.trackOfferUseCase.execute(id);
+    return { url, statusCode: 302 };
   }
 }

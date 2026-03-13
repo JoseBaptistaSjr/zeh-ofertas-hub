@@ -30,6 +30,7 @@ export class PublishOfferUseCase {
             imageUrl: offer.imageUrl,
             link: offer.link,
             store: offer.store,
+            trackingUrl: `${process.env.APP_URL}/offers/${offer.id}/track`,
           },
           {
             headers: {

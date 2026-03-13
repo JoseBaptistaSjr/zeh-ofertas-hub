@@ -53,6 +53,12 @@ export const OfferSchema = new EntitySchema<Offer>({
       enum: OfferStatus,
       nullable: false,
     },
+    clicks: {
+      type: 'int',
+      name: 'clicks',
+      default: 0,
+      nullable: false,
+    },
     createdAt: {
       type: 'timestamp with time zone',
       name: 'created_at',

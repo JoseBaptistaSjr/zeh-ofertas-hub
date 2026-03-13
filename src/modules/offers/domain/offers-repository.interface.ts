@@ -16,4 +16,5 @@ export interface IOffersRepository {
   findById(id: string): Promise<Offer | null>;
   update(id: string, offer: Partial<Offer>): Promise<void>;
   delete(id: string): Promise<void>;
+  incrementClicks(id: string): Promise<void>;
 }
