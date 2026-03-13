@@ -17,7 +17,7 @@ export class CreateOfferUseCase {
     const offer = new Offer({
       id: crypto.randomUUID(),
       title: dto.title,
-      price: dto.discountedPrice,
+      discountedPrice: dto.discountedPrice,
       originalPrice: dto.originalPrice,
       link: dto.link,
       imageUrl: dto.imageUrl ?? '',

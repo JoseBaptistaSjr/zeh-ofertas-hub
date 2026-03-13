@@ -12,6 +12,18 @@ export class TypeOrmOffersRepository implements IOffersRepository {
     await this.dataSource.getRepository(OfferSchema).save(offer);
   }
 
+  async findById(id: string): Promise<Offer | null> {
+    return this.dataSource.getRepository(OfferSchema).findOneBy({ id });
+  }
+
+  async update(id: string, offer: Partial<Offer>): Promise<void> {
+    await this.dataSource.getRepository(OfferSchema).update(id, offer);
+  }
+
+  async delete(id: string): Promise<void> {
+    await this.dataSource.getRepository(OfferSchema).delete({ id });
+  }
+
   async findAll(page: number, limit: number, filters?: OfferFilters): Promise<{ data: Offer[]; total: number }> {
     const where = {
       ...(filters?.store && { store: filters.store }),

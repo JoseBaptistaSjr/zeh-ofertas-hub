@@ -1,4 +1,7 @@
 export * from './dto/create-offer.dto';
 export * from './dto/list-offers.dto';
+export * from './dto/update-offer.dto';
 export * from './use-cases/create-offer.use-case';
 export * from './use-cases/list-offers.use-case';
+export * from './use-cases/update-offer.use-case';
+export * from './use-cases/delete-offer.use-case';

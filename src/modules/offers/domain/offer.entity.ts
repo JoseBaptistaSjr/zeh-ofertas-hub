@@ -6,7 +6,7 @@ import { OfferStore } from './offer-store.enum';
 export class Offer {
   readonly id: string;
   readonly title: string;
-  readonly price: number;
+  readonly discountedPrice: number;
   readonly originalPrice: number;
   readonly link: string;
   readonly imageUrl: string;
@@ -18,7 +18,7 @@ export class Offer {
   constructor(props?: {
     id: string;
     title: string;
-    price: number;
+    discountedPrice: number;
     originalPrice: number;
     link: string;
     imageUrl: string;
@@ -30,7 +30,7 @@ export class Offer {
     if (props) {
       this.id = props.id;
       this.title = props.title;
-      this.price = props.price;
+      this.discountedPrice = props.discountedPrice;
       this.originalPrice = props.originalPrice;
       this.link = props.link;
       this.imageUrl = props.imageUrl;

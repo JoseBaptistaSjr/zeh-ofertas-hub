@@ -18,7 +18,7 @@ export const OfferSchema = new EntitySchema<Offer>({
       length: 255,
       nullable: false,
     },
-    price: {
+    discountedPrice: {
       type: 'decimal',
       precision: 10,
       scale: 2,

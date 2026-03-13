@@ -1,14 +1,19 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { CreateOfferUseCase } from '../application/use-cases/create-offer.use-case';
 import { ListOffersUseCase, ListOffersResult } from '../application/use-cases/list-offers.use-case';
+import { UpdateOfferUseCase } from '../application/use-cases/update-offer.use-case';
+import { DeleteOfferUseCase } from '../application/use-cases/delete-offer.use-case';
 import { CreateOfferDto } from '../application/dto/create-offer.dto';
 import { ListOffersDto } from '../application/dto/list-offers.dto';
+import { UpdateOfferDto } from '../application/dto/update-offer.dto';
 
 @Controller('offers')
 export class OffersController {
   constructor(
     private readonly createOfferUseCase: CreateOfferUseCase,
     private readonly listOffersUseCase: ListOffersUseCase,
+    private readonly updateOfferUseCase: UpdateOfferUseCase,
+    private readonly deleteOfferUseCase: DeleteOfferUseCase,
   ) {}
 
   @Post()
@@ -21,5 +26,20 @@ export class OffersController {
   @HttpCode(HttpStatus.OK)
   async list(@Query() dto: ListOffersDto): Promise<ListOffersResult> {
     return this.listOffersUseCase.execute(dto);
+  }
+
+  @Patch(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateOfferDto,
+  ): Promise<void> {
+    await this.updateOfferUseCase.execute(id, dto);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async delete(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    await this.deleteOfferUseCase.execute(id);
   }
 }
