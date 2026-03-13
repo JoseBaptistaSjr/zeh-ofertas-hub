@@ -1,0 +1,67 @@
+import { EntitySchema } from 'typeorm';
+import { OfferStatus } from '../../domain/offer-status.enum';
+import { OfferStore } from '../../domain/offer-store.enum';
+import { Offer } from '../../domain/offer.entity';
+
+export const OfferSchema = new EntitySchema<Offer>({
+  name: 'Offer',
+  tableName: 'offers',
+  target: Offer,
+  columns: {
+    id: {
+      type: 'uuid',
+      primary: true,
+      generated: 'uuid',
+    },
+    title: {
+      type: 'varchar',
+      length: 255,
+      nullable: false,
+    },
+    price: {
+      type: 'decimal',
+      precision: 10,
+      scale: 2,
+      name: 'discounted_price',
+      nullable: false,
+    },
+    originalPrice: {
+      type: 'decimal',
+      precision: 10,
+      scale: 2,
+      name: 'original_price',
+      nullable: false,
+    },
+    link: {
+      type: 'text',
+      nullable: false,
+    },
+    imageUrl: {
+      type: 'text',
+      name: 'image_url',
+      nullable: true,
+    },
+    store: {
+      type: 'varchar',
+      length: 50,
+      enum: OfferStore,
+      nullable: false,
+    },
+    status: {
+      type: 'varchar',
+      length: 50,
+      enum: OfferStatus,
+      nullable: false,
+    },
+    createdAt: {
+      type: 'timestamp with time zone',
+      name: 'created_at',
+      createDate: true,
+    },
+    updatedAt: {
+      type: 'timestamp with time zone',
+      name: 'updated_at',
+      updateDate: true,
+    },
+  },
+});

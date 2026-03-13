@@ -16,6 +16,14 @@ O objetivo é centralizar produtos com desconto de múltiplas fontes, permitindo
 
 ---
 
+## Módulos do Projeto
+
+> Mantenha esta seção atualizada sempre que um novo módulo for criado em `src/modules/`.
+
+- **`offers`** — gestão, curadoria e persistência de ofertas de e-commerce. Endpoint ativo: `POST /offers`.
+
+---
+
 ## Instruções de Estilo e Arquitetura
 
 ### Clean Architecture
@@ -127,19 +135,56 @@ docker compose down -v
 
 ### Banco de Dados (a configurar)
 
+> **AVISO — Padrão obrigatório de migrations:**
+>
+> - Migrations **nunca** são geradas ou executadas automaticamente.
+> - O padrão adotado é **scripts SQL manuais** com `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` (e equivalentes idempotentes).
+> - O assistente **deve recusar** qualquer sugestão de auto-migration (ex: `synchronize: true`, `migration:generate` automático ou `schema:sync`).
+> - Toda alteração de schema deve ser revisada e aplicada manualmente pelo desenvolvedor.
+
 ```bash
-# Rodar migrações pendentes
-npm run migration:run
-
-# Gerar nova migration a partir das entidades
-npm run migration:generate -- src/migrations/NomeDaMigration
-
-# Reverter última migration
-npm run migration:revert
-
 # Seed de dados iniciais
 npm run seed
 ```
+
+---
+
+## Gerenciamento de Banco de Dados
+
+### Aplicando uma migration
+
+```bash
+docker compose exec postgres psql -U $POSTGRES_USER -d $POSTGRES_DB \
+  -f src/infrastructure/database/migrations/<arquivo>.sql
+```
+
+### Fazendo rollback
+
+```bash
+docker compose exec postgres psql -U $POSTGRES_USER -d $POSTGRES_DB \
+  -f src/infrastructure/database/migrations/<arquivo>.rollback.sql
+```
+
+### Convenção de nomenclatura
+
+```
+<timestamp>-<descricao-em-kebab-case>.sql
+<timestamp>-<descricao-em-kebab-case>.rollback.sql
+```
+
+Exemplo:
+```
+1710250000000-create-offers-table.sql
+1710250000000-create-offers-table.rollback.sql
+```
+
+O timestamp garante ordenação cronológica inequívoca. Use o Unix timestamp em milissegundos do momento da criação.
+
+### Regras obrigatórias
+
+- **Nunca editar** uma migration já aplicada em qualquer ambiente — crie sempre uma nova.
+- Toda migration deve ter seu `.rollback.sql` correspondente criado no mesmo commit.
+- Scripts devem ser idempotentes sempre que possível (`IF NOT EXISTS`, `IF EXISTS`, `ADD COLUMN IF NOT EXISTS`).
 
 ---
 
@@ -188,6 +233,7 @@ Este projeto utiliza o **[Claude Code](https://claude.ai/code)** como copiloto p
 - **Sempre** perguntar antes de executar operações destrutivas (drop de tabelas, reset de banco, remoção de branches).
 - Ao gerar código, seguir **rigorosamente** as convenções definidas neste arquivo.
 - Preferir editar arquivos existentes a criar novos desnecessariamente.
+- Ao criar ou modificar significativamente um módulo, atualizar a seção **"Módulos do Projeto"** deve ser a **última tarefa da sessão**, documentando apenas o que foi efetivamente criado.
 
 ---
 
@@ -210,6 +256,18 @@ REDIS_URL=redis://localhost:6379
 JWT_SECRET=change_me_in_production
 JWT_EXPIRES_IN=7d
 ```
+
+---
+
+## Decisões Arquiteturais (ADRs)
+
+> Registre aqui as decisões técnicas relevantes no formato `[YYYY-MM] Decisão — motivo`.
+> Mantenha a lista em ordem cronológica crescente.
+
+- `[2026-03]` Adoção do **NestJS** como framework principal — ecossistema maduro com suporte nativo a módulos, DI e decorators, alinhado à Clean Architecture.
+- `[2026-03]` Adoção do **TypeORM** como ORM — integração oficial com NestJS, suporte a PostgreSQL e controle granular de migrations manuais via SQL.
+- `[2026-03]` Autenticação via **JWT stateless** — simplicidade de implementação em APIs REST, sem necessidade de session store no MVP.
+- `[YYYY-MM]` _(placeholder)_ — adicione aqui outras decisões conforme forem tomadas.
 
 ---
 

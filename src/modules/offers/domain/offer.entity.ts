@@ -1,0 +1,43 @@
+// Entidade de domínio pura — sem decoradores TypeORM ou dependências de framework.
+// Conforme Clean Architecture, a camada de domínio não conhece detalhes de persistência.
+import { OfferStatus } from './offer-status.enum';
+import { OfferStore } from './offer-store.enum';
+
+export class Offer {
+  readonly id: string;
+  readonly title: string;
+  readonly price: number;
+  readonly originalPrice: number;
+  readonly link: string;
+  readonly imageUrl: string;
+  readonly store: OfferStore;
+  readonly status: OfferStatus;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+
+  constructor(props?: {
+    id: string;
+    title: string;
+    price: number;
+    originalPrice: number;
+    link: string;
+    imageUrl: string;
+    store: OfferStore;
+    status: OfferStatus;
+    createdAt: Date;
+    updatedAt: Date;
+  }) {
+    if (props) {
+      this.id = props.id;
+      this.title = props.title;
+      this.price = props.price;
+      this.originalPrice = props.originalPrice;
+      this.link = props.link;
+      this.imageUrl = props.imageUrl;
+      this.store = props.store;
+      this.status = props.status;
+      this.createdAt = props.createdAt;
+      this.updatedAt = props.updatedAt;
+    }
+  }
+}

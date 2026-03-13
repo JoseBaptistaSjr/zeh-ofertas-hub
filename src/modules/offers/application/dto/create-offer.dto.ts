@@ -1,0 +1,40 @@
+import {
+  IsEnum,
+  IsNumber,
+  IsOptional,
+  IsString,
+  IsUrl,
+  Min,
+} from 'class-validator';
+import { OfferStatus } from '../../domain/offer-status.enum';
+import { OfferStore } from '../../domain/offer-store.enum';
+
+export class CreateOfferDto {
+  @IsString()
+  title: string;
+
+  @IsNumber()
+  @Min(0)
+  originalPrice: number;
+
+  @IsNumber()
+  @Min(0)
+  discountedPrice: number;
+
+  @IsUrl()
+  link: string;
+
+  @IsEnum(OfferStore)
+  store: OfferStore;
+
+  @IsEnum(OfferStatus)
+  status: OfferStatus;
+
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @IsOptional()
+  @IsUrl()
+  imageUrl?: string;
+}

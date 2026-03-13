@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: zeh_ofertas_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-zeh}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-zeh_secret}
+      POSTGRES_DB: ${DB_NAME:-zeh_ofertas}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-zeh} -d ${DB_NAME:-zeh_ofertas}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: zeh_ofertas_app
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
