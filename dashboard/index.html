@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zeh Ofertas — Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-title">
+        <h1>Zeh Ofertas</h1>
+        <span id="active-count" class="badge badge-active" title="Ofertas ativas">—</span>
+      </div>
+      <button id="logout-btn" class="btn btn-ghost btn-sm">Sair</button>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <!-- Métricas -->
+    <section class="metrics" aria-label="Métricas gerais">
+      <div class="metric-card">
+        <span class="metric-label">Total de ofertas</span>
+        <span id="metric-total" class="metric-value">—</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Total de cliques</span>
+        <span id="metric-clicks" class="metric-value">—</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Oferta mais clicada</span>
+        <span id="metric-top" class="metric-value metric-top-title">—</span>
+      </div>
+    </section>
+
+    <!-- Formulário de criação -->
+    <section class="section">
+      <button class="btn btn-primary collapsible-toggle" id="form-toggle" aria-expanded="false" aria-controls="create-form">
+        + Nova oferta
+      </button>
+
+      <div id="create-form" class="collapsible" hidden>
+        <form id="offer-form" novalidate>
+          <div class="form-grid">
+            <div class="form-group span-2">
+              <label for="f-title">Título *</label>
+              <input id="f-title" name="title" type="text" required placeholder="Ex: MacBook Air M2 13&quot; 8GB" />
+            </div>
+            <div class="form-group">
+              <label for="f-originalPrice">Preço original (R$) *</label>
+              <input id="f-originalPrice" name="originalPrice" type="number" step="0.01" min="0" required placeholder="9999.99" />
+            </div>
+            <div class="form-group">
+              <label for="f-discountedPrice">Preço com desconto (R$) *</label>
+              <input id="f-discountedPrice" name="discountedPrice" type="number" step="0.01" min="0" required placeholder="7499.00" />
+            </div>
+            <div class="form-group">
+              <label for="f-store">Loja *</label>
+              <select id="f-store" name="store" required>
+                <option value="">Selecione…</option>
+                <option value="AMAZON">Amazon</option>
+                <option value="MERCADO_LIVRE">Mercado Livre</option>
+                <option value="MAGALU">Magazine Luiza</option>
+                <option value="SHOPEE">Shopee</option>
+                <option value="OTHER">Outra</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="f-status">Status *</label>
+              <select id="f-status" name="status" required>
+                <option value="ACTIVE">Ativa</option>
+                <option value="INACTIVE">Inativa</option>
+                <option value="EXPIRED">Expirada</option>
+              </select>
+            </div>
+            <div class="form-group span-2">
+              <label for="f-link">Link da oferta *</label>
+              <input id="f-link" name="link" type="url" required placeholder="https://…" />
+            </div>
+            <div class="form-group span-2">
+              <label for="f-imageUrl">URL da imagem</label>
+              <input id="f-imageUrl" name="imageUrl" type="url" placeholder="https://…" />
+            </div>
+            <div class="form-group span-2">
+              <label for="f-description">Descrição</label>
+              <textarea id="f-description" name="description" rows="2" placeholder="Menor preço histórico…"></textarea>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="submit-btn">Criar oferta</button>
+            <button type="button" class="btn btn-ghost" id="cancel-btn">Cancelar</button>
+          </div>
+          <p id="form-feedback" class="feedback" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- Filtros -->
+    <section class="section filters-section" aria-label="Filtros e busca">
+      <div class="filters">
+        <input id="filter-search" type="search" placeholder="Buscar por título…" aria-label="Buscar ofertas" />
+        <select id="filter-store" aria-label="Filtrar por loja">
+          <option value="">Todas as lojas</option>
+          <option value="AMAZON">Amazon</option>
+          <option value="MERCADO_LIVRE">Mercado Livre</option>
+          <option value="MAGALU">Magazine Luiza</option>
+          <option value="SHOPEE">Shopee</option>
+          <option value="OTHER">Outra</option>
+        </select>
+        <select id="filter-status" aria-label="Filtrar por status">
+          <option value="">Todos os status</option>
+          <option value="ACTIVE">Ativa</option>
+          <option value="INACTIVE">Inativa</option>
+          <option value="EXPIRED">Expirada</option>
+        </select>
+        <button class="btn btn-ghost" id="filter-clear">Limpar</button>
+      </div>
+    </section>
+
+    <!-- Lista de ofertas -->
+    <section class="section" aria-label="Lista de ofertas">
+      <div id="spinner" class="spinner" aria-label="Carregando…" hidden>
+        <div class="spinner-ring"></div>
+      </div>
+
+      <p id="list-feedback" class="feedback" aria-live="polite"></p>
+
+      <div id="offers-grid" class="offers-grid" aria-live="polite"></div>
+
+      <div id="pagination" class="pagination" hidden>
+        <button class="btn btn-ghost" id="page-prev" disabled>← Anterior</button>
+        <span id="page-info" class="page-info"></span>
+        <button class="btn btn-ghost" id="page-next">Próxima →</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal de confirmação genérico -->
+  <div id="confirm-modal" class="modal-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal">
+      <h2 id="confirm-title" class="modal-title">Confirmar ação</h2>
+      <p id="confirm-message" class="modal-message"></p>
+      <div class="modal-actions">
+        <button id="confirm-ok" class="btn btn-danger">Confirmar</button>
+        <button id="confirm-cancel" class="btn btn-ghost">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de edição -->
+  <div id="edit-modal" class="modal-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+    <div class="modal modal-wide">
+      <h2 id="edit-modal-title" class="modal-title">Editar oferta</h2>
+      <form id="edit-form" novalidate>
+        <input type="hidden" id="edit-id" />
+        <div class="form-grid">
+          <div class="form-group span-2">
+            <label for="edit-title">Título</label>
+            <input id="edit-title" name="title" type="text" />
+          </div>
+          <div class="form-group">
+            <label for="edit-originalPrice">Preço original (R$)</label>
+            <input id="edit-originalPrice" name="originalPrice" type="number" step="0.01" min="0" />
+          </div>
+          <div class="form-group">
+            <label for="edit-discountedPrice">Preço com desconto (R$)</label>
+            <input id="edit-discountedPrice" name="discountedPrice" type="number" step="0.01" min="0" />
+          </div>
+          <div class="form-group">
+            <label for="edit-store">Loja</label>
+            <select id="edit-store" name="store">
+              <option value="AMAZON">Amazon</option>
+              <option value="MERCADO_LIVRE">Mercado Livre</option>
+              <option value="MAGALU">Magazine Luiza</option>
+              <option value="SHOPEE">Shopee</option>
+              <option value="OTHER">Outra</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="edit-status">Status</label>
+            <select id="edit-status" name="status">
+              <option value="ACTIVE">Ativa</option>
+              <option value="INACTIVE">Inativa</option>
+              <option value="EXPIRED">Expirada</option>
+            </select>
+          </div>
+          <div class="form-group span-2">
+            <label for="edit-description">Descrição</label>
+            <textarea id="edit-description" name="description" rows="2"></textarea>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Salvar</button>
+          <button type="button" class="btn btn-ghost" id="edit-cancel">Cancelar</button>
+        </div>
+        <p id="edit-feedback" class="feedback" aria-live="polite"></p>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
