@@ -501,6 +501,43 @@ textarea { resize: vertical; }
 
 .empty-state p { font-size: 0.95rem; }
 
+/* ── Section title ───────────────────────────────────────── */
+
+.section-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.75rem;
+}
+
+/* ── Analytics table ─────────────────────────────────────── */
+
+.analytics-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.analytics-table th,
+.analytics-table td {
+  text-align: left;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.analytics-table th {
+  font-weight: 600;
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.analytics-table tbody tr:last-child td { border-bottom: none; }
+.analytics-table tbody tr:hover td { background: var(--color-bg); }
+
 /* ── Login page ──────────────────────────────────────────── */
 
 .login-body {

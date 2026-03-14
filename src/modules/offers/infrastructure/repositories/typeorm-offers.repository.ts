@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource, ILike } from 'typeorm';
 import type { IOffersRepository, OfferFilters } from '../../domain/offers-repository.interface';
+import type { AnalyticsResult } from '../../application/use-cases/get-analytics.use-case';
 import { Offer } from '../../domain/offer.entity';
 import { OfferSchema } from '../persistence/offer.schema';
 
@@ -32,8 +33,6 @@ export class TypeOrmOffersRepository implements IOffersRepository {
     const where = {
       ...(filters?.store && { store: filters.store }),
       ...(filters?.status && { status: filters.status }),
-      // TODO: expandir para buscar em description quando necessário,
-      // usando array de where: [{ title: ILike(...) }, { description: ILike(...) }]
       ...(filters?.search && { title: ILike(`%${filters.search}%`) }),
     };
 
@@ -45,5 +44,58 @@ export class TypeOrmOffersRepository implements IOffersRepository {
     });
 
     return { data, total };
+  }
+
+  async getAnalytics(): Promise<AnalyticsResult> {
+    const repo = this.dataSource.getRepository(OfferSchema);
+
+    const totalsRaw = await repo
+      .createQueryBuilder('offer')
+      .select('COUNT(offer.id)', 'totalOffers')
+      .addSelect('SUM(offer.clicks)', 'totalClicks')
+      .getRawOne<{ totalOffers: string; totalClicks: string | null }>();
+
+    const byStoreRaw = await repo
+      .createQueryBuilder('offer')
+      .select('offer.store', 'store')
+      .addSelect('COUNT(offer.id)', 'offerCount')
+      .addSelect('SUM(offer.clicks)', 'totalClicks')
+      .groupBy('offer.store')
+      .orderBy('SUM(offer.clicks)', 'DESC')
+      .getRawMany<{ store: string; offerCount: string; totalClicks: string | null }>();
+
+    const byStatusRaw = await repo
+      .createQueryBuilder('offer')
+      .select('offer.status', 'status')
+      .addSelect('COUNT(offer.id)', 'offerCount')
+      .groupBy('offer.status')
+      .getRawMany<{ status: string; offerCount: string }>();
+
+    const topOffersRaw = await repo
+      .createQueryBuilder('offer')
+      .select(['offer.id', 'offer.title', 'offer.store', 'offer.clicks'])
+      .orderBy('offer.clicks', 'DESC')
+      .limit(5)
+      .getMany();
+
+    return {
+      totalOffers: Number(totalsRaw?.totalOffers ?? 0),
+      totalClicks: Number(totalsRaw?.totalClicks ?? 0),
+      offersByStore: byStoreRaw.map(row => ({
+        store:       row.store,
+        offerCount:  Number(row.offerCount),
+        totalClicks: Number(row.totalClicks ?? 0),
+      })),
+      offersByStatus: byStatusRaw.map(row => ({
+        status:     row.status,
+        offerCount: Number(row.offerCount),
+      })),
+      topOffers: topOffersRaw.map(o => ({
+        id:     o.id,
+        title:  o.title,
+        store:  o.store,
+        clicks: o.clicks,
+      })),
+    };
   }
 }

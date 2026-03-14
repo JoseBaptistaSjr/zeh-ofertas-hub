@@ -6,7 +6,9 @@
       "Bash(npm ls:*)",
       "Bash(npx tsc:*)",
       "Bash(node -e \":*)",
-      "Bash(node -e \"const p = require\\(''./package.json''\\); console.log\\(p.scripts[''seed:admin'']\\)\")"
+      "Bash(node -e \"const p = require\\(''./package.json''\\); console.log\\(p.scripts[''seed:admin'']\\)\")",
+      "Bash(\"c:\\\\Users\\\\DESKTOP\\\\Desktop\\\\zeh-ofertas-hub\\\\src\\\\modules\\\\offers\\\\application\\\\index.ts\")",
+      "Bash(echo \"export * from ''./use-cases/get-analytics.use-case'';\")"
     ]
   }
 }

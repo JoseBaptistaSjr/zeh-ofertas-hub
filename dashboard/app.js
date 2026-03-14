@@ -64,7 +64,10 @@ const editForm      = $('edit-form');
 const editFeedback  = $('edit-feedback');
 const editCancel    = $('edit-cancel');
 
-const logoutBtn     = $('logout-btn');
+const logoutBtn       = $('logout-btn');
+const analyticsTable  = $('analytics-table');
+const analyticsBody   = $('analytics-body');
+const analyticsFeedback = $('analytics-feedback');
 
 // ── Helpers ───────────────────────────────────────────────
 
@@ -254,18 +257,54 @@ window.makePlaceholder = function() {
 function updateMetrics(offers, total) {
   metricTotal.textContent = total;
 
-  const totalClicks = state.offers.reduce((sum, o) => sum + (o.clicks ?? 0), 0);
+  const totalClicks = state.offers.reduce((sum, o) => sum + Number(o.clicks ?? 0), 0);
   metricClicks.textContent = totalClicks;
 
   const activeOffers = state.offers.filter(o => o.status === 'ACTIVE');
   activeCount.textContent = `${activeOffers.length} ativas`;
 
   if (offers.length) {
-    const top = [...offers].sort((a, b) => (b.clicks ?? 0) - (a.clicks ?? 0))[0];
+    const top = [...offers].sort((a, b) => Number(b.clicks ?? 0) - Number(a.clicks ?? 0))[0];
     metricTop.textContent = top.title;
-    metricTop.title       = `${top.clicks ?? 0} cliques`;
+    metricTop.title       = `${Number(top.clicks ?? 0)} cliques`;
   } else {
     metricTop.textContent = '—';
+  }
+}
+
+// ── Analytics ─────────────────────────────────────────────
+
+async function loadAnalytics() {
+  analyticsFeedback.textContent = '';
+  analyticsTable.hidden = true;
+
+  try {
+    const result = await apiFetch('/offers/analytics');
+    if (!result) return;
+
+    // Atualizar card de cliques totais com dado autoritativo da API
+    metricClicks.textContent = Number(result.totalClicks ?? 0);
+    metricTotal.textContent  = Number(result.totalOffers ?? 0);
+
+    // Renderizar tabela por loja
+    const storeNames = { AMAZON: 'Amazon', MERCADO_LIVRE: 'Mercado Livre', MAGALU: 'Magazine Luiza', SHOPEE: 'Shopee', OTHER: 'Outra' };
+
+    if (result.offersByStore.length === 0) {
+      analyticsFeedback.textContent = 'Nenhum dado disponível.';
+      return;
+    }
+
+    analyticsBody.innerHTML = result.offersByStore.map(row => `
+      <tr>
+        <td>${storeNames[row.store] ?? row.store}</td>
+        <td>${row.offerCount}</td>
+        <td>${Number(row.totalClicks ?? 0)}</td>
+      </tr>
+    `).join('');
+
+    analyticsTable.hidden = false;
+  } catch (err) {
+    analyticsFeedback.textContent = 'Erro ao carregar analytics: ' + err.message;
   }
 }
 
@@ -472,3 +511,4 @@ confirmModal.hidden = true;
 editModal.hidden    = true;
 
 loadOffers();
+loadAnalytics();

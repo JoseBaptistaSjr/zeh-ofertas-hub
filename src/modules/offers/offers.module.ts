@@ -10,6 +10,7 @@ import { UpdateOfferUseCase } from './application/use-cases/update-offer.use-cas
 import { DeleteOfferUseCase } from './application/use-cases/delete-offer.use-case';
 import { PublishOfferUseCase } from './application/use-cases/publish-offer.use-case';
 import { TrackOfferUseCase } from './application/use-cases/track-offer.use-case';
+import { GetAnalyticsUseCase } from './application/use-cases/get-analytics.use-case';
 import { OffersController } from './presentation/offers.controller';
 
 @Module({
@@ -22,6 +23,7 @@ import { OffersController } from './presentation/offers.controller';
     DeleteOfferUseCase,
     PublishOfferUseCase,
     TrackOfferUseCase,
+    GetAnalyticsUseCase,
     {
       provide: OFFERS_REPOSITORY,
       useClass: TypeOrmOffersRepository,

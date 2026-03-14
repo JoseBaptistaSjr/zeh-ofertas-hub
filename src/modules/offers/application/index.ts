@@ -7,3 +7,5 @@ export * from './use-cases/update-offer.use-case';
 export * from './use-cases/delete-offer.use-case';
 export * from './use-cases/publish-offer.use-case';
 export * from './use-cases/track-offer.use-case';
+
+export * from './use-cases/get-analytics.use-case';

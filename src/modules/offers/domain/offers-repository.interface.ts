@@ -1,6 +1,7 @@
 import { Offer } from './offer.entity';
 import { OfferStore } from './offer-store.enum';
 import { OfferStatus } from './offer-status.enum';
+import type { AnalyticsResult } from '../application/use-cases/get-analytics.use-case';
 
 export const OFFERS_REPOSITORY = Symbol('OFFERS_REPOSITORY');
 
@@ -17,4 +18,5 @@ export interface IOffersRepository {
   update(id: string, offer: Partial<Offer>): Promise<void>;
   delete(id: string): Promise<void>;
   incrementClicks(id: string): Promise<void>;
+  getAnalytics(): Promise<AnalyticsResult>;
 }

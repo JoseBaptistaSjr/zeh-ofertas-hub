@@ -6,6 +6,7 @@ import { UpdateOfferUseCase } from '../application/use-cases/update-offer.use-ca
 import { DeleteOfferUseCase } from '../application/use-cases/delete-offer.use-case';
 import { PublishOfferUseCase } from '../application/use-cases/publish-offer.use-case';
 import { TrackOfferUseCase } from '../application/use-cases/track-offer.use-case';
+import { GetAnalyticsUseCase, AnalyticsResult } from '../application/use-cases/get-analytics.use-case';
 import { CreateOfferDto } from '../application/dto/create-offer.dto';
 import { ListOffersDto } from '../application/dto/list-offers.dto';
 import { UpdateOfferDto } from '../application/dto/update-offer.dto';
@@ -20,6 +21,7 @@ export class OffersController {
     private readonly deleteOfferUseCase: DeleteOfferUseCase,
     private readonly publishOfferUseCase: PublishOfferUseCase,
     private readonly trackOfferUseCase: TrackOfferUseCase,
+    private readonly getAnalyticsUseCase: GetAnalyticsUseCase,
   ) {}
 
   @Post()
@@ -32,6 +34,12 @@ export class OffersController {
   @HttpCode(HttpStatus.OK)
   async list(@Query() dto: ListOffersDto): Promise<ListOffersResult> {
     return this.listOffersUseCase.execute(dto);
+  }
+
+  @Get('analytics')
+  @HttpCode(HttpStatus.OK)
+  async analytics(): Promise<AnalyticsResult> {
+    return this.getAnalyticsUseCase.execute();
   }
 
   @Patch(':id')
