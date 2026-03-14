@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, Redirect } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, Redirect, UseGuards } from '@nestjs/common';
+import { JwtAuthGuard } from '../../auth/infrastructure/guards/jwt-auth.guard';
 import { CreateOfferUseCase } from '../application/use-cases/create-offer.use-case';
 import { ListOffersUseCase, ListOffersResult } from '../application/use-cases/list-offers.use-case';
 import { UpdateOfferUseCase } from '../application/use-cases/update-offer.use-case';
@@ -9,6 +10,7 @@ import { CreateOfferDto } from '../application/dto/create-offer.dto';
 import { ListOffersDto } from '../application/dto/list-offers.dto';
 import { UpdateOfferDto } from '../application/dto/update-offer.dto';
 
+@UseGuards(JwtAuthGuard)
 @Controller('offers')
 export class OffersController {
   constructor(
