@@ -9,7 +9,9 @@ import { PublishOfferUseCase } from '../application/use-cases/publish-offer.use-
 import { TrackOfferUseCase } from '../application/use-cases/track-offer.use-case';
 import { GetAnalyticsUseCase, AnalyticsResult } from '../application/use-cases/get-analytics.use-case';
 import { ImportOffersCsvUseCase, ImportCsvResult } from '../application/use-cases/import-offers-csv.use-case';
+import { GetOfferByIdUseCase } from '../application/use-cases/get-offer-by-id.use-case';
 import { CategorizeOfferUseCase } from '../application/use-cases/categorize-offer.use-case';
+import type { Offer } from '../domain/offer.entity';
 import { OfferCategory } from '../domain/offer-category.enum';
 import { CreateOfferDto } from '../application/dto/create-offer.dto';
 import { ListOffersDto } from '../application/dto/list-offers.dto';
@@ -28,6 +30,7 @@ export class OffersController {
     private readonly getAnalyticsUseCase: GetAnalyticsUseCase,
     private readonly importOffersCsvUseCase: ImportOffersCsvUseCase,
     private readonly categorizeOfferUseCase: CategorizeOfferUseCase,
+    private readonly getOfferByIdUseCase: GetOfferByIdUseCase,
   ) {}
 
   @Post()
@@ -53,6 +56,12 @@ export class OffersController {
   @UseInterceptors(FileInterceptor('file'))
   async importCsv(@UploadedFile() file: Express.Multer.File): Promise<ImportCsvResult> {
     return this.importOffersCsvUseCase.execute(file.buffer);
+  }
+
+  @Get(':id')
+  @HttpCode(HttpStatus.OK)
+  async findById(@Param('id', ParseUUIDPipe) id: string): Promise<Offer> {
+    return this.getOfferByIdUseCase.execute(id);
   }
 
   @Post(':id/categorize')
