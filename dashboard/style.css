@@ -422,6 +422,8 @@ textarea { resize: vertical; }
   gap: 0.3rem;
 }
 
+.clicks-highlight { color: var(--color-primary); font-weight: 700; }
+
 .offer-card-actions {
   display: flex;
   gap: 0.5rem;

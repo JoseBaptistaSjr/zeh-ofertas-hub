@@ -11,6 +11,7 @@ export interface OfferFilters {
   status?: OfferStatus;
   category?: OfferCategory;
   search?: string;
+  orderByClicks?: 'asc' | 'desc';
 }
 
 export interface IOffersRepository {

@@ -36,9 +36,13 @@ export class TypeOrmOffersRepository implements IOffersRepository {
       ...(filters?.search && { title: ILike(`%${filters.search}%`) }),
     };
 
+    const order = filters?.orderByClicks
+      ? { clicks: filters.orderByClicks.toUpperCase() as 'ASC' | 'DESC' }
+      : { createdAt: 'DESC' as const };
+
     const [data, total] = await this.dataSource.getRepository(OfferSchema).findAndCount({
       where,
-      order: { createdAt: 'DESC' },
+      order,
       skip: (page - 1) * limit,
       take: limit,
     });

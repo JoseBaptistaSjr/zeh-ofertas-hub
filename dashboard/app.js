@@ -22,6 +22,7 @@ let state = {
   store: '',
   status: '',
   category: '',
+  orderByClicks: '',
   offers: [],
 };
 
@@ -53,6 +54,7 @@ const filterSearch   = $('filter-search');
 const filterStore    = $('filter-store');
 const filterStatus   = $('filter-status');
 const filterCategory = $('filter-category');
+const filterOrder    = $('filter-order');
 const filterClear    = $('filter-clear');
 
 const confirmModal  = $('confirm-modal');
@@ -187,9 +189,10 @@ async function loadOffers() {
     page: state.page,
     limit: state.limit,
   });
-  if (state.store)    params.set('store',    state.store);
-  if (state.status)   params.set('status',   state.status);
-  if (state.category) params.set('category', state.category);
+  if (state.store)          params.set('store',          state.store);
+  if (state.status)         params.set('status',         state.status);
+  if (state.category)       params.set('category',       state.category);
+  if (state.orderByClicks)  params.set('orderByClicks',  state.orderByClicks);
   if (state.search && state.search.length >= 3) params.set('search', state.search);
 
   try {
@@ -238,7 +241,7 @@ function renderOffers(offers) {
             <span>·</span>
             <span>${escHtml(categoryLabel(offer.category ?? 'OTHER'))}</span>
             <span>·</span>
-            <span class="offer-card-clicks">👆 ${offer.clicks ?? 0} cliques</span>
+            <span class="offer-card-clicks${state.orderByClicks ? ' clicks-highlight' : ''}">👆 ${offer.clicks ?? 0} cliques</span>
           </div>
           ${offer.description ? `<p style="font-size:.8rem;color:var(--color-text-muted);line-height:1.4">${escHtml(offer.description)}</p>` : ''}
         </div>
@@ -367,16 +370,24 @@ filterCategory.addEventListener('change', () => {
   loadOffers();
 });
 
+filterOrder.addEventListener('change', () => {
+  state.orderByClicks = filterOrder.value;
+  state.page          = 1;
+  loadOffers();
+});
+
 filterClear.addEventListener('click', () => {
   filterSearch.value    = '';
   filterStore.value     = '';
   filterStatus.value    = '';
   filterCategory.value  = '';
-  state.search   = '';
-  state.store    = '';
-  state.status   = '';
-  state.category = '';
-  state.page     = 1;
+  filterOrder.value     = '';
+  state.search        = '';
+  state.store         = '';
+  state.status        = '';
+  state.category      = '';
+  state.orderByClicks = '';
+  state.page          = 1;
   loadOffers();
 });
 
