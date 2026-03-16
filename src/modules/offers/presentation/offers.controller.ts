@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, Redirect, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseIntPipe, ParseUUIDPipe, Patch, Post, Query, Redirect, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { JwtAuthGuard } from '../../auth/infrastructure/guards/jwt-auth.guard';
 import { CreateOfferUseCase } from '../application/use-cases/create-offer.use-case';
@@ -13,6 +13,7 @@ import { ImportShopeeOffersCsvUseCase } from '../application/use-cases/import-sh
 import { GetOfferByIdUseCase } from '../application/use-cases/get-offer-by-id.use-case';
 import { CategorizeOfferUseCase } from '../application/use-cases/categorize-offer.use-case';
 import { BulkDeleteOffersUseCase } from '../application/use-cases/bulk-delete-offers.use-case';
+import { CleanupStaleOffersUseCase } from '../application/use-cases/cleanup-stale-offers.use-case';
 import type { Offer } from '../domain/offer.entity';
 import { OfferCategory } from '../domain/offer-category.enum';
 import { CreateOfferDto } from '../application/dto/create-offer.dto';
@@ -36,6 +37,7 @@ export class OffersController {
     private readonly categorizeOfferUseCase: CategorizeOfferUseCase,
     private readonly getOfferByIdUseCase: GetOfferByIdUseCase,
     private readonly bulkDeleteOffersUseCase: BulkDeleteOffersUseCase,
+    private readonly cleanupStaleOffersUseCase: CleanupStaleOffersUseCase,
   ) {}
 
   @Post()
@@ -61,6 +63,14 @@ export class OffersController {
   @UseInterceptors(FileInterceptor('file'))
   async importCsv(@UploadedFile() file: Express.Multer.File): Promise<ImportCsvResult> {
     return this.importOffersCsvUseCase.execute(file.buffer);
+  }
+
+  @Post('cleanup')
+  @HttpCode(HttpStatus.OK)
+  async cleanup(
+    @Query('hours', new ParseIntPipe({ optional: true })) hours = 72,
+  ): Promise<{ deleted: number }> {
+    return this.cleanupStaleOffersUseCase.execute(hours);
   }
 
   @Post('bulk-delete')

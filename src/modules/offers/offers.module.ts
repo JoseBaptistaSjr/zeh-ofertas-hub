@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { HttpModule } from '@nestjs/axios';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { MulterModule } from '@nestjs/platform-express';
+import { ScheduleModule } from '@nestjs/schedule';
 import { memoryStorage } from 'multer';
 import { OFFERS_REPOSITORY } from './domain/offers-repository.interface';
 import { OfferSchema } from './infrastructure/persistence/offer.schema';
@@ -18,12 +19,15 @@ import { ImportShopeeOffersCsvUseCase } from './application/use-cases/import-sho
 import { GetOfferByIdUseCase } from './application/use-cases/get-offer-by-id.use-case';
 import { CategorizeOfferUseCase } from './application/use-cases/categorize-offer.use-case';
 import { BulkDeleteOffersUseCase } from './application/use-cases/bulk-delete-offers.use-case';
+import { CleanupStaleOffersUseCase } from './application/use-cases/cleanup-stale-offers.use-case';
+import { OffersCleanupScheduler } from './infrastructure/scheduler/offers-cleanup.scheduler';
 import { GeminiCategorizationService } from './application/services/gemini-categorization.service';
 import { OffersController } from './presentation/offers.controller';
 
 @Module({
   imports: [
     HttpModule,
+    ScheduleModule.forRoot(),
     TypeOrmModule.forFeature([OfferSchema]),
     MulterModule.register({ storage: memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } }),
   ],
@@ -42,6 +46,8 @@ import { OffersController } from './presentation/offers.controller';
     CategorizeOfferUseCase,
     GetOfferByIdUseCase,
     BulkDeleteOffersUseCase,
+    CleanupStaleOffersUseCase,
+    OffersCleanupScheduler,
     {
       provide: OFFERS_REPOSITORY,
       useClass: TypeOrmOffersRepository,

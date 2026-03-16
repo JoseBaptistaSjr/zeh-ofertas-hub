@@ -713,6 +713,25 @@ importShopeeCsvInput.addEventListener('change', async () => {
   }
 });
 
+// ── Cleanup ───────────────────────────────────────────────
+
+$('cleanup-btn').addEventListener('click', () => {
+  openConfirm({
+    title:       'Limpeza automática',
+    message:     'Remover ofertas com 0 cliques criadas há mais de 72h?',
+    dangerLabel: 'Remover',
+    onOk: async () => {
+      try {
+        const result = await apiFetch('/offers/cleanup', { method: 'POST' });
+        setFeedback(importFeedback, `${result.deleted} oferta${result.deleted !== 1 ? 's' : ''} removida${result.deleted !== 1 ? 's' : ''}.`, result.deleted > 0 ? 'success' : '');
+        if (result.deleted > 0) loadOffers();
+      } catch (err) {
+        setFeedback(importFeedback, 'Erro na limpeza: ' + err.message, 'error');
+      }
+    },
+  });
+});
+
 // ── Logout ────────────────────────────────────────────────
 
 logoutBtn.addEventListener('click', () => logout());

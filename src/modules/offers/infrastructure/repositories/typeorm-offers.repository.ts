@@ -50,6 +50,17 @@ export class TypeOrmOffersRepository implements IOffersRepository {
     return { data, total };
   }
 
+  async deleteStaleOffers(hoursWithoutClicks: number): Promise<{ deleted: number }> {
+    const result = await this.dataSource.getRepository(OfferSchema)
+      .createQueryBuilder()
+      .delete()
+      .where('clicks = 0')
+      .andWhere(`created_at < NOW() - INTERVAL '${hoursWithoutClicks} hours'`)
+      .execute();
+
+    return { deleted: result.affected ?? 0 };
+  }
+
   async getAnalytics(): Promise<AnalyticsResult> {
     const repo = this.dataSource.getRepository(OfferSchema);
 

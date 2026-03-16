@@ -22,4 +22,5 @@ export interface IOffersRepository {
   delete(id: string): Promise<void>;
   incrementClicks(id: string): Promise<void>;
   getAnalytics(): Promise<AnalyticsResult>;
+  deleteStaleOffers(hoursWithoutClicks: number): Promise<{ deleted: number }>;
 }

@@ -15,4 +15,5 @@ export * from './use-cases/get-analytics.use-case';
 export * from './use-cases/import-offers-csv.use-case';
 export * from './use-cases/categorize-offer.use-case';
 export * from './use-cases/bulk-delete-offers.use-case';
+export * from './use-cases/cleanup-stale-offers.use-case';
 export * from './services/gemini-categorization.service';
