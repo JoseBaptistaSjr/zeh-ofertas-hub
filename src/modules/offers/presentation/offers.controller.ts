@@ -12,11 +12,13 @@ import { ImportOffersCsvUseCase, ImportCsvResult } from '../application/use-case
 import { ImportShopeeOffersCsvUseCase } from '../application/use-cases/import-shopee-csv.use-case';
 import { GetOfferByIdUseCase } from '../application/use-cases/get-offer-by-id.use-case';
 import { CategorizeOfferUseCase } from '../application/use-cases/categorize-offer.use-case';
+import { BulkDeleteOffersUseCase } from '../application/use-cases/bulk-delete-offers.use-case';
 import type { Offer } from '../domain/offer.entity';
 import { OfferCategory } from '../domain/offer-category.enum';
 import { CreateOfferDto } from '../application/dto/create-offer.dto';
 import { ListOffersDto } from '../application/dto/list-offers.dto';
 import { UpdateOfferDto } from '../application/dto/update-offer.dto';
+import { BulkDeleteOffersDto } from '../application/dto/bulk-delete-offers.dto';
 
 @UseGuards(JwtAuthGuard)
 @Controller('offers')
@@ -33,6 +35,7 @@ export class OffersController {
     private readonly importShopeeOffersCsvUseCase: ImportShopeeOffersCsvUseCase,
     private readonly categorizeOfferUseCase: CategorizeOfferUseCase,
     private readonly getOfferByIdUseCase: GetOfferByIdUseCase,
+    private readonly bulkDeleteOffersUseCase: BulkDeleteOffersUseCase,
   ) {}
 
   @Post()
@@ -58,6 +61,12 @@ export class OffersController {
   @UseInterceptors(FileInterceptor('file'))
   async importCsv(@UploadedFile() file: Express.Multer.File): Promise<ImportCsvResult> {
     return this.importOffersCsvUseCase.execute(file.buffer);
+  }
+
+  @Post('bulk-delete')
+  @HttpCode(HttpStatus.OK)
+  async bulkDelete(@Body() dto: BulkDeleteOffersDto): Promise<{ deleted: number }> {
+    return this.bulkDeleteOffersUseCase.execute(dto.ids);
   }
 
   @Post('import/shopee-csv')

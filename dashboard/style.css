@@ -424,6 +424,41 @@ textarea { resize: vertical; }
 
 .clicks-highlight { color: var(--color-primary); font-weight: 700; }
 
+/* ── Seleção múltipla ───────────────────────────────────── */
+
+.offer-select {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  cursor: pointer;
+  accent-color: var(--color-primary);
+}
+
+.offer-card { position: relative; }
+
+.offer-card.selected { outline: 2px solid var(--color-primary); }
+
+.bulk-actions-bar {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: var(--color-text);
+  color: #fff;
+  padding: 0.75rem 1.25rem;
+  border-radius: 2rem;
+  box-shadow: 0 4px 20px rgba(0,0,0,.3);
+  z-index: 100;
+  white-space: nowrap;
+}
+
+.bulk-actions-bar span { font-size: 0.9rem; }
+
 .offer-card-actions {
   display: flex;
   gap: 0.5rem;

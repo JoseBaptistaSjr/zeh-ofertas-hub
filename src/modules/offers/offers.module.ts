@@ -17,6 +17,7 @@ import { ImportOffersCsvUseCase } from './application/use-cases/import-offers-cs
 import { ImportShopeeOffersCsvUseCase } from './application/use-cases/import-shopee-csv.use-case';
 import { GetOfferByIdUseCase } from './application/use-cases/get-offer-by-id.use-case';
 import { CategorizeOfferUseCase } from './application/use-cases/categorize-offer.use-case';
+import { BulkDeleteOffersUseCase } from './application/use-cases/bulk-delete-offers.use-case';
 import { GeminiCategorizationService } from './application/services/gemini-categorization.service';
 import { OffersController } from './presentation/offers.controller';
 
@@ -40,6 +41,7 @@ import { OffersController } from './presentation/offers.controller';
     GeminiCategorizationService,
     CategorizeOfferUseCase,
     GetOfferByIdUseCase,
+    BulkDeleteOffersUseCase,
     {
       provide: OFFERS_REPOSITORY,
       useClass: TypeOrmOffersRepository,

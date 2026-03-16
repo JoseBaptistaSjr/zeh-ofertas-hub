@@ -68,6 +68,11 @@ const editForm      = $('edit-form');
 const editFeedback  = $('edit-feedback');
 const editCancel    = $('edit-cancel');
 
+const bulkActionsBar  = $('bulk-actions-bar');
+const bulkCount       = $('bulk-count');
+const bulkDeleteBtn   = $('bulk-delete-btn');
+const bulkCancelBtn   = $('bulk-cancel-btn');
+
 const logoutBtn         = $('logout-btn');
 const importCsvBtn      = $('import-csv-btn');
 const importCsvInput    = $('import-csv-input');
@@ -212,6 +217,9 @@ async function loadOffers() {
 // ── Render offers ─────────────────────────────────────────
 
 function renderOffers(offers) {
+  selectedIds.clear();
+  updateBulkBar();
+
   if (!offers.length) {
     offersGrid.innerHTML = '<div class="empty-state"><p>Nenhuma oferta encontrada.</p></div>';
     return;
@@ -225,6 +233,7 @@ function renderOffers(offers) {
 
     return `
       <article class="offer-card" data-id="${offer.id}">
+        <input type="checkbox" class="offer-select" id="select-${offer.id}" data-id="${offer.id}" aria-label="Selecionar oferta" />
         ${imageHtml}
         <div class="offer-card-body">
           <div class="offer-card-header">
@@ -533,6 +542,64 @@ editForm.addEventListener('submit', async e => {
   } catch (err) {
     setFeedback(editFeedback, 'Erro: ' + err.message, 'error');
   }
+});
+
+// ── Seleção múltipla ──────────────────────────────────────
+
+const selectedIds = new Set();
+
+function updateBulkBar() {
+  if (selectedIds.size === 0) {
+    bulkActionsBar.hidden = true;
+    return;
+  }
+  bulkCount.textContent = `${selectedIds.size} selecionada${selectedIds.size > 1 ? 's' : ''}`;
+  bulkActionsBar.hidden = false;
+}
+
+function clearSelection() {
+  selectedIds.clear();
+  document.querySelectorAll('.offer-select:checked').forEach(cb => { cb.checked = false; });
+  document.querySelectorAll('.offer-card.selected').forEach(card => card.classList.remove('selected'));
+  updateBulkBar();
+}
+
+offersGrid.addEventListener('change', e => {
+  const cb = e.target.closest('.offer-select');
+  if (!cb) return;
+  const id   = cb.dataset.id;
+  const card = cb.closest('.offer-card');
+  if (cb.checked) {
+    selectedIds.add(id);
+    card.classList.add('selected');
+  } else {
+    selectedIds.delete(id);
+    card.classList.remove('selected');
+  }
+  updateBulkBar();
+});
+
+bulkCancelBtn.addEventListener('click', () => clearSelection());
+
+bulkDeleteBtn.addEventListener('click', () => {
+  const ids = [...selectedIds];
+  openConfirm({
+    title:       'Excluir ofertas',
+    message:     `Excluir ${ids.length} oferta${ids.length > 1 ? 's' : ''}? Esta ação é irreversível.`,
+    dangerLabel: 'Excluir',
+    onOk: async () => {
+      try {
+        await apiFetch('/offers/bulk-delete', {
+          method: 'POST',
+          body: JSON.stringify({ ids }),
+        });
+        clearSelection();
+        loadOffers();
+      } catch (err) {
+        setFeedback(listFeedback, 'Erro ao excluir: ' + err.message, 'error');
+      }
+    },
+  });
 });
 
 // ── CSV Import ────────────────────────────────────────────
