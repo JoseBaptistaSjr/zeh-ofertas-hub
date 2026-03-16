@@ -55,9 +55,14 @@
 
     <!-- Formulário de criação -->
     <section class="section">
-      <button class="btn btn-primary collapsible-toggle" id="form-toggle" aria-expanded="false" aria-controls="create-form">
-        + Nova oferta
-      </button>
+      <div class="section-actions">
+        <button class="btn btn-primary collapsible-toggle" id="form-toggle" aria-expanded="false" aria-controls="create-form">
+          + Nova oferta
+        </button>
+        <button class="btn btn-ghost" id="import-csv-btn">Importar CSV</button>
+        <input type="file" id="import-csv-input" accept=".csv,text/csv" hidden />
+      </div>
+      <p id="import-feedback" class="feedback" aria-live="polite"></p>
 
       <div id="create-form" class="collapsible" hidden>
         <form id="offer-form" novalidate>

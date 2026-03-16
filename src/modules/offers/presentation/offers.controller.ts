@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, Redirect, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, Redirect, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { JwtAuthGuard } from '../../auth/infrastructure/guards/jwt-auth.guard';
 import { CreateOfferUseCase } from '../application/use-cases/create-offer.use-case';
 import { ListOffersUseCase, ListOffersResult } from '../application/use-cases/list-offers.use-case';
@@ -7,6 +8,7 @@ import { DeleteOfferUseCase } from '../application/use-cases/delete-offer.use-ca
 import { PublishOfferUseCase } from '../application/use-cases/publish-offer.use-case';
 import { TrackOfferUseCase } from '../application/use-cases/track-offer.use-case';
 import { GetAnalyticsUseCase, AnalyticsResult } from '../application/use-cases/get-analytics.use-case';
+import { ImportOffersCsvUseCase, ImportCsvResult } from '../application/use-cases/import-offers-csv.use-case';
 import { CreateOfferDto } from '../application/dto/create-offer.dto';
 import { ListOffersDto } from '../application/dto/list-offers.dto';
 import { UpdateOfferDto } from '../application/dto/update-offer.dto';
@@ -22,6 +24,7 @@ export class OffersController {
     private readonly publishOfferUseCase: PublishOfferUseCase,
     private readonly trackOfferUseCase: TrackOfferUseCase,
     private readonly getAnalyticsUseCase: GetAnalyticsUseCase,
+    private readonly importOffersCsvUseCase: ImportOffersCsvUseCase,
   ) {}
 
   @Post()
@@ -40,6 +43,13 @@ export class OffersController {
   @HttpCode(HttpStatus.OK)
   async analytics(): Promise<AnalyticsResult> {
     return this.getAnalyticsUseCase.execute();
+  }
+
+  @Post('import/csv')
+  @HttpCode(HttpStatus.OK)
+  @UseInterceptors(FileInterceptor('file'))
+  async importCsv(@UploadedFile() file: Express.Multer.File): Promise<ImportCsvResult> {
+    return this.importOffersCsvUseCase.execute(file.buffer);
   }
 
   @Patch(':id')

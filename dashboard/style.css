@@ -584,6 +584,13 @@ textarea { resize: vertical; }
 
 .btn-full { width: 100%; }
 
+.section-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
 /* ── Responsive ──────────────────────────────────────────── */
 
 @media (max-width: 600px) {

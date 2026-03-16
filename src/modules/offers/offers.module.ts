@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { HttpModule } from '@nestjs/axios';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { MulterModule } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
 import { OFFERS_REPOSITORY } from './domain/offers-repository.interface';
 import { OfferSchema } from './infrastructure/persistence/offer.schema';
 import { TypeOrmOffersRepository } from './infrastructure/repositories/typeorm-offers.repository';
@@ -11,10 +13,15 @@ import { DeleteOfferUseCase } from './application/use-cases/delete-offer.use-cas
 import { PublishOfferUseCase } from './application/use-cases/publish-offer.use-case';
 import { TrackOfferUseCase } from './application/use-cases/track-offer.use-case';
 import { GetAnalyticsUseCase } from './application/use-cases/get-analytics.use-case';
+import { ImportOffersCsvUseCase } from './application/use-cases/import-offers-csv.use-case';
 import { OffersController } from './presentation/offers.controller';
 
 @Module({
-  imports: [HttpModule, TypeOrmModule.forFeature([OfferSchema])],
+  imports: [
+    HttpModule,
+    TypeOrmModule.forFeature([OfferSchema]),
+    MulterModule.register({ storage: memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } }),
+  ],
   controllers: [OffersController],
   providers: [
     CreateOfferUseCase,
@@ -24,6 +31,7 @@ import { OffersController } from './presentation/offers.controller';
     PublishOfferUseCase,
     TrackOfferUseCase,
     GetAnalyticsUseCase,
+    ImportOffersCsvUseCase,
     {
       provide: OFFERS_REPOSITORY,
       useClass: TypeOrmOffersRepository,

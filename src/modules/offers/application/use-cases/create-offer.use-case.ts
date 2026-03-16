@@ -24,6 +24,7 @@ export class CreateOfferUseCase {
       imageUrl: dto.imageUrl ?? '',
       store: dto.store,
       status: dto.status,
+      category: dto.category ?? OfferCategory.OTHER,
       createdAt: now,
       updatedAt: now,
     });

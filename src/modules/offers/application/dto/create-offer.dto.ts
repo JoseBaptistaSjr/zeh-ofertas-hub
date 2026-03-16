@@ -8,6 +8,7 @@ import {
 } from 'class-validator';
 import { OfferStatus } from '../../domain/offer-status.enum';
 import { OfferStore } from '../../domain/offer-store.enum';
+import { OfferCategory } from '../../domain/offer-category.enum';
 
 export class CreateOfferDto {
   @IsString()
@@ -37,4 +38,8 @@ export class CreateOfferDto {
   @IsOptional()
   @IsUrl()
   imageUrl?: string;
+
+  @IsOptional()
+  @IsEnum(OfferCategory)
+  category?: OfferCategory;
 }

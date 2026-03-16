@@ -66,9 +66,12 @@ const editForm      = $('edit-form');
 const editFeedback  = $('edit-feedback');
 const editCancel    = $('edit-cancel');
 
-const logoutBtn       = $('logout-btn');
-const analyticsTable  = $('analytics-table');
-const analyticsBody   = $('analytics-body');
+const logoutBtn         = $('logout-btn');
+const importCsvBtn      = $('import-csv-btn');
+const importCsvInput    = $('import-csv-input');
+const importFeedback    = $('import-feedback');
+const analyticsTable    = $('analytics-table');
+const analyticsBody     = $('analytics-body');
 const analyticsFeedback = $('analytics-feedback');
 
 // ── Helpers ───────────────────────────────────────────────
@@ -518,6 +521,60 @@ editForm.addEventListener('submit', async e => {
     loadOffers();
   } catch (err) {
     setFeedback(editFeedback, 'Erro: ' + err.message, 'error');
+  }
+});
+
+// ── CSV Import ────────────────────────────────────────────
+
+importCsvBtn.addEventListener('click', () => {
+  clearFeedback(importFeedback);
+  importCsvInput.click();
+});
+
+importCsvInput.addEventListener('change', async () => {
+  const file = importCsvInput.files[0];
+  if (!file) return;
+  importCsvInput.value = '';
+
+  importCsvBtn.disabled = true;
+  setFeedback(importFeedback, 'Importando…', '');
+
+  try {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const res = await fetch(API + '/offers/import/csv', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+      body: formData,
+    });
+
+    if (res.status === 401) {
+      localStorage.removeItem('token');
+      window.location.href = 'login.html';
+      return;
+    }
+
+    const result = await res.json();
+
+    if (!res.ok) {
+      const msg = result?.message ?? `Erro ${res.status}`;
+      throw new Error(Array.isArray(msg) ? msg.join('; ') : msg);
+    }
+
+    let summary = `Importadas: ${result.imported} | Falhas: ${result.failed}`;
+    if (result.errors?.length) {
+      summary += '\n' + result.errors.slice(0, 5).join('\n');
+      if (result.errors.length > 5) summary += `\n… e mais ${result.errors.length - 5} erros.`;
+    }
+
+    setFeedback(importFeedback, summary, result.failed > 0 ? 'error' : 'success');
+
+    if (result.imported > 0) loadOffers();
+  } catch (err) {
+    setFeedback(importFeedback, 'Erro na importação: ' + err.message, 'error');
+  } finally {
+    importCsvBtn.disabled = false;
   }
 });
 
