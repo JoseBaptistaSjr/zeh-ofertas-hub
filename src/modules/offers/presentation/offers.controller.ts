@@ -1,6 +1,6 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseIntPipe, ParseUUIDPipe, Patch, Post, Query, Redirect, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseIntPipe, ParseUUIDPipe, Patch, Post, Query, Redirect, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { JwtAuthGuard } from '../../auth/infrastructure/guards/jwt-auth.guard';
+import { Public } from '../../../shared/decorators/public.decorator';
 import { CreateOfferUseCase } from '../application/use-cases/create-offer.use-case';
 import { ListOffersUseCase, ListOffersResult } from '../application/use-cases/list-offers.use-case';
 import { UpdateOfferUseCase } from '../application/use-cases/update-offer.use-case';
@@ -21,7 +21,6 @@ import { ListOffersDto } from '../application/dto/list-offers.dto';
 import { UpdateOfferDto } from '../application/dto/update-offer.dto';
 import { BulkDeleteOffersDto } from '../application/dto/bulk-delete-offers.dto';
 
-@UseGuards(JwtAuthGuard)
 @Controller('offers')
 export class OffersController {
   constructor(
@@ -46,6 +45,7 @@ export class OffersController {
     return this.createOfferUseCase.execute(dto);
   }
 
+  @Public()
   @Get()
   @HttpCode(HttpStatus.OK)
   async list(@Query() dto: ListOffersDto): Promise<ListOffersResult> {
@@ -86,6 +86,7 @@ export class OffersController {
     return this.importShopeeOffersCsvUseCase.execute(file.buffer);
   }
 
+  @Public()
   @Get(':id')
   @HttpCode(HttpStatus.OK)
   async findById(@Param('id', ParseUUIDPipe) id: string): Promise<Offer> {
@@ -121,6 +122,7 @@ export class OffersController {
     await this.publishOfferUseCase.execute(id);
   }
 
+  @Public()
   @Get(':id/track')
   @Redirect()
   async track(@Param('id', ParseUUIDPipe) id: string) {
