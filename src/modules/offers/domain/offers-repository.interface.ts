@@ -1,6 +1,7 @@
 import { Offer } from './offer.entity';
 import { OfferStore } from './offer-store.enum';
 import { OfferStatus } from './offer-status.enum';
+import { OfferCategory } from './offer-category.enum';
 import type { AnalyticsResult } from '../application/use-cases/get-analytics.use-case';
 
 export const OFFERS_REPOSITORY = Symbol('OFFERS_REPOSITORY');
@@ -8,6 +9,7 @@ export const OFFERS_REPOSITORY = Symbol('OFFERS_REPOSITORY');
 export interface OfferFilters {
   store?: OfferStore;
   status?: OfferStatus;
+  category?: OfferCategory;
   search?: string;
 }
 

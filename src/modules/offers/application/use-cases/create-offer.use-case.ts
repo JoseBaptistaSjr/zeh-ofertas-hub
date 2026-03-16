@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Offer } from '../../domain/offer.entity';
 import type { IOffersRepository } from '../../domain/offers-repository.interface';
+import { OfferCategory } from '../../domain/offer-category.enum';
 import { OFFERS_REPOSITORY } from '../../domain/offers-repository.interface';
 import { CreateOfferDto } from '../dto/create-offer.dto';
 

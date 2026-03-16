@@ -2,6 +2,7 @@
 // Conforme Clean Architecture, a camada de domínio não conhece detalhes de persistência.
 import { OfferStatus } from './offer-status.enum';
 import { OfferStore } from './offer-store.enum';
+import { OfferCategory } from './offer-category.enum';
 
 export class Offer {
   readonly id: string;
@@ -12,6 +13,7 @@ export class Offer {
   readonly imageUrl: string;
   readonly store: OfferStore;
   readonly status: OfferStatus;
+  readonly category: OfferCategory;
   readonly clicks: number;
   readonly createdAt: Date;
   readonly updatedAt: Date;
@@ -25,6 +27,7 @@ export class Offer {
     imageUrl: string;
     store: OfferStore;
     status: OfferStatus;
+    category?: OfferCategory;
     clicks?: number;
     createdAt: Date;
     updatedAt: Date;
@@ -38,6 +41,7 @@ export class Offer {
       this.imageUrl = props.imageUrl;
       this.store = props.store;
       this.status = props.status;
+      this.category = props.category ?? OfferCategory.OTHER;
       this.clicks = props.clicks ?? 0;
       this.createdAt = props.createdAt;
       this.updatedAt = props.updatedAt;

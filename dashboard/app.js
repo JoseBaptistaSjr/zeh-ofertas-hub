@@ -21,6 +21,7 @@ let state = {
   search: '',
   store: '',
   status: '',
+  category: '',
   offers: [],
 };
 
@@ -48,10 +49,11 @@ const formFeedback  = $('form-feedback');
 const submitBtn     = $('submit-btn');
 const cancelBtn     = $('cancel-btn');
 
-const filterSearch  = $('filter-search');
-const filterStore   = $('filter-store');
-const filterStatus  = $('filter-status');
-const filterClear   = $('filter-clear');
+const filterSearch   = $('filter-search');
+const filterStore    = $('filter-store');
+const filterStatus   = $('filter-status');
+const filterCategory = $('filter-category');
+const filterClear    = $('filter-clear');
 
 const confirmModal  = $('confirm-modal');
 const confirmTitle  = $('confirm-title');
@@ -101,6 +103,11 @@ function storeName(store) {
 function statusLabel(status) {
   const map = { ACTIVE: 'Ativa', INACTIVE: 'Inativa', EXPIRED: 'Expirada' };
   return map[status] || status;
+}
+
+function categoryLabel(category) {
+  const map = { TECH: 'Tech & Gamer', HOME: 'Casa & Cozinha', SMARTPHONES: 'Smartphones', AUDIO: 'Áudio & Vídeo', BEAUTY: 'Beleza', OTHER: 'Outros' };
+  return map[category] || category;
 }
 
 function logout() {
@@ -177,8 +184,9 @@ async function loadOffers() {
     page: state.page,
     limit: state.limit,
   });
-  if (state.store)  params.set('store',  state.store);
-  if (state.status) params.set('status', state.status);
+  if (state.store)    params.set('store',    state.store);
+  if (state.status)   params.set('status',   state.status);
+  if (state.category) params.set('category', state.category);
   if (state.search && state.search.length >= 3) params.set('search', state.search);
 
   try {
@@ -224,6 +232,8 @@ function renderOffers(offers) {
           </div>
           <div class="offer-card-meta">
             <span>${escHtml(storeName(offer.store))}</span>
+            <span>·</span>
+            <span>${escHtml(categoryLabel(offer.category ?? 'OTHER'))}</span>
             <span>·</span>
             <span class="offer-card-clicks">👆 ${offer.clicks ?? 0} cliques</span>
           </div>
@@ -348,14 +358,22 @@ filterStatus.addEventListener('change', () => {
   loadOffers();
 });
 
+filterCategory.addEventListener('change', () => {
+  state.category = filterCategory.value;
+  state.page     = 1;
+  loadOffers();
+});
+
 filterClear.addEventListener('click', () => {
-  filterSearch.value  = '';
-  filterStore.value   = '';
-  filterStatus.value  = '';
-  state.search = '';
-  state.store  = '';
-  state.status = '';
-  state.page   = 1;
+  filterSearch.value    = '';
+  filterStore.value     = '';
+  filterStatus.value    = '';
+  filterCategory.value  = '';
+  state.search   = '';
+  state.store    = '';
+  state.status   = '';
+  state.category = '';
+  state.page     = 1;
   loadOffers();
 });
 
@@ -387,6 +405,7 @@ offerForm.addEventListener('submit', async e => {
     link:            fd.get('link'),
     store:           fd.get('store'),
     status:          fd.get('status'),
+    category:        fd.get('category') || 'OTHER',
   };
 
   const imageUrl    = fd.get('imageUrl')?.trim();
@@ -458,6 +477,7 @@ window.handleEdit = function(id) {
   $('edit-discountedPrice').value = offer.discountedPrice ?? '';
   $('edit-store').value           = offer.store ?? '';
   $('edit-status').value          = offer.status ?? '';
+  $('edit-category').value        = offer.category ?? 'OTHER';
   $('edit-description').value     = offer.description ?? '';
   clearFeedback(editFeedback);
   editModal.hidden = false;
@@ -481,6 +501,7 @@ editForm.addEventListener('submit', async e => {
   const discountedPrice = parseFloat($('edit-discountedPrice').value);
   const store           = $('edit-store').value;
   const status          = $('edit-status').value;
+  const category        = $('edit-category').value;
   const description     = $('edit-description').value.trim();
 
   if (title)             body.title           = title;
@@ -488,6 +509,7 @@ editForm.addEventListener('submit', async e => {
   if (!isNaN(discountedPrice)) body.discountedPrice = discountedPrice;
   if (store)             body.store           = store;
   if (status)            body.status          = status;
+  if (category)          body.category        = category;
   if (description)       body.description     = description;
 
   try {

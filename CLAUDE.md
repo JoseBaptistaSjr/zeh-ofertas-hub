@@ -20,7 +20,7 @@ O objetivo é centralizar produtos com desconto de múltiplas fontes, permitindo
 
 > Mantenha esta seção atualizada sempre que um novo módulo for criado em `src/modules/`.
 
-- **`offers`** — gestão, curadoria e persistência de ofertas de e-commerce. Todos os endpoints requerem JWT. Endpoints ativos: `POST /offers`, `GET /offers`, `GET /offers/analytics`, `PATCH /offers/:id`, `DELETE /offers/:id`, `POST /offers/:id/publish`, `GET /offers/:id/track`.
+- **`offers`** — gestão, curadoria e persistência de ofertas de e-commerce. Todos os endpoints requerem JWT. Endpoints ativos: `POST /offers`, `GET /offers?page=1&limit=20&store=AMAZON&status=ACTIVE&category=TECH&search=nike`, `GET /offers/analytics`, `PATCH /offers/:id`, `DELETE /offers/:id`, `POST /offers/:id/publish`, `GET /offers/:id/track`. Campo `category` suporta: `TECH`, `HOME`, `SMARTPHONES`, `AUDIO`, `BEAUTY`, `OTHER` (default `OTHER`).
 - **`users`** — repositório de usuários, consumido internamente pelo módulo auth. Sem endpoints HTTP públicos.
 - **`auth`** — autenticação JWT stateless. Endpoint público: `POST /auth/login` → `{ accessToken }`. Token válido por `JWT_EXPIRES_IN` (padrão 7d).
 

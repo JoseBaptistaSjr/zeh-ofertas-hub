@@ -86,6 +86,17 @@
               </select>
             </div>
             <div class="form-group">
+              <label for="f-category">Categoria</label>
+              <select id="f-category" name="category">
+                <option value="OTHER">Outros</option>
+                <option value="TECH">Tech &amp; Gamer</option>
+                <option value="SMARTPHONES">Smartphones</option>
+                <option value="HOME">Casa &amp; Cozinha</option>
+                <option value="AUDIO">Áudio &amp; Vídeo</option>
+                <option value="BEAUTY">Beleza</option>
+              </select>
+            </div>
+            <div class="form-group">
               <label for="f-status">Status *</label>
               <select id="f-status" name="status" required>
                 <option value="ACTIVE">Ativa</option>
@@ -132,6 +143,15 @@
           <option value="ACTIVE">Ativa</option>
           <option value="INACTIVE">Inativa</option>
           <option value="EXPIRED">Expirada</option>
+        </select>
+        <select id="filter-category" aria-label="Filtrar por categoria">
+          <option value="">Todas as categorias</option>
+          <option value="TECH">Tech &amp; Gamer</option>
+          <option value="SMARTPHONES">Smartphones</option>
+          <option value="HOME">Casa &amp; Cozinha</option>
+          <option value="AUDIO">Áudio &amp; Vídeo</option>
+          <option value="BEAUTY">Beleza</option>
+          <option value="OTHER">Outros</option>
         </select>
         <button class="btn btn-ghost" id="filter-clear">Limpar</button>
       </div>

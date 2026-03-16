@@ -1,6 +1,7 @@
 import { EntitySchema } from 'typeorm';
 import { OfferStatus } from '../../domain/offer-status.enum';
 import { OfferStore } from '../../domain/offer-store.enum';
+import { OfferCategory } from '../../domain/offer-category.enum';
 import { Offer } from '../../domain/offer.entity';
 
 export const OfferSchema = new EntitySchema<Offer>({
@@ -52,6 +53,13 @@ export const OfferSchema = new EntitySchema<Offer>({
       length: 50,
       enum: OfferStatus,
       nullable: false,
+    },
+    category: {
+      type: 'varchar',
+      length: 50,
+      enum: OfferCategory,
+      nullable: false,
+      default: OfferCategory.OTHER,
     },
     clicks: {
       type: 'int',
