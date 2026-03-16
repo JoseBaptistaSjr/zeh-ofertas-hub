@@ -578,6 +578,63 @@ importCsvInput.addEventListener('change', async () => {
   }
 });
 
+// ── Shopee CSV Import ──────────────────────────────────────
+
+const importShopeeCsvBtn   = $('import-shopee-csv-btn');
+const importShopeeCsvInput = $('import-shopee-csv-input');
+
+importShopeeCsvBtn.addEventListener('click', () => {
+  clearFeedback(importFeedback);
+  importShopeeCsvInput.click();
+});
+
+importShopeeCsvInput.addEventListener('change', async () => {
+  const file = importShopeeCsvInput.files[0];
+  if (!file) return;
+  importShopeeCsvInput.value = '';
+
+  importShopeeCsvBtn.disabled = true;
+  setFeedback(importFeedback, 'Importando Shopee CSV…', '');
+
+  try {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const res = await fetch(API + '/offers/import/shopee-csv', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+      body: formData,
+    });
+
+    if (res.status === 401) {
+      localStorage.removeItem('token');
+      window.location.href = 'login.html';
+      return;
+    }
+
+    const result = await res.json();
+
+    if (!res.ok) {
+      const msg = result?.message ?? `Erro ${res.status}`;
+      throw new Error(Array.isArray(msg) ? msg.join('; ') : msg);
+    }
+
+    let summary = `Importadas: ${result.imported} | Falhas: ${result.failed}`;
+    if (result.errors?.length) {
+      summary += '\n' + result.errors.slice(0, 5).join('\n');
+      if (result.errors.length > 5) summary += `\n… e mais ${result.errors.length - 5} erros.`;
+    }
+
+    setFeedback(importFeedback, summary, result.failed > 0 ? 'error' : 'success');
+
+    if (result.imported > 0) loadOffers();
+  } catch (err) {
+    setFeedback(importFeedback, 'Erro na importação: ' + err.message, 'error');
+  } finally {
+    importShopeeCsvBtn.disabled = false;
+  }
+});
+
 // ── Logout ────────────────────────────────────────────────
 
 logoutBtn.addEventListener('click', () => logout());

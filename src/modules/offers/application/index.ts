@@ -9,6 +9,7 @@ export * from './use-cases/publish-offer.use-case';
 export * from './use-cases/track-offer.use-case';
 
 export * from './use-cases/get-offer-by-id.use-case';
+export * from './use-cases/import-shopee-csv.use-case';
 export * from './use-cases/get-analytics.use-case';
 export * from './use-cases/import-offers-csv.use-case';
 export * from './use-cases/categorize-offer.use-case';

@@ -14,6 +14,7 @@ import { PublishOfferUseCase } from './application/use-cases/publish-offer.use-c
 import { TrackOfferUseCase } from './application/use-cases/track-offer.use-case';
 import { GetAnalyticsUseCase } from './application/use-cases/get-analytics.use-case';
 import { ImportOffersCsvUseCase } from './application/use-cases/import-offers-csv.use-case';
+import { ImportShopeeOffersCsvUseCase } from './application/use-cases/import-shopee-csv.use-case';
 import { GetOfferByIdUseCase } from './application/use-cases/get-offer-by-id.use-case';
 import { CategorizeOfferUseCase } from './application/use-cases/categorize-offer.use-case';
 import { GeminiCategorizationService } from './application/services/gemini-categorization.service';
@@ -35,6 +36,7 @@ import { OffersController } from './presentation/offers.controller';
     TrackOfferUseCase,
     GetAnalyticsUseCase,
     ImportOffersCsvUseCase,
+    ImportShopeeOffersCsvUseCase,
     GeminiCategorizationService,
     CategorizeOfferUseCase,
     GetOfferByIdUseCase,
