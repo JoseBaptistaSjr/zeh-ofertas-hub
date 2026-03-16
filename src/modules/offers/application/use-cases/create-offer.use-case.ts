@@ -4,16 +4,23 @@ import type { IOffersRepository } from '../../domain/offers-repository.interface
 import { OfferCategory } from '../../domain/offer-category.enum';
 import { OFFERS_REPOSITORY } from '../../domain/offers-repository.interface';
 import { CreateOfferDto } from '../dto/create-offer.dto';
+import { GeminiCategorizationService } from '../services/gemini-categorization.service';
 
 @Injectable()
 export class CreateOfferUseCase {
   constructor(
     @Inject(OFFERS_REPOSITORY)
     private readonly offersRepository: IOffersRepository,
+    private readonly geminiService: GeminiCategorizationService,
   ) {}
 
   async execute(dto: CreateOfferDto): Promise<Offer> {
     const now = new Date();
+
+    let category = dto.category;
+    if (!category) {
+      category = await this.geminiService.categorize(dto.title, dto.description);
+    }
 
     const offer = new Offer({
       id: crypto.randomUUID(),
@@ -24,7 +31,7 @@ export class CreateOfferUseCase {
       imageUrl: dto.imageUrl ?? '',
       store: dto.store,
       status: dto.status,
-      category: dto.category ?? OfferCategory.OTHER,
+      category: category ?? OfferCategory.OTHER,
       createdAt: now,
       updatedAt: now,
     });

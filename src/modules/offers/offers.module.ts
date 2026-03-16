@@ -14,6 +14,8 @@ import { PublishOfferUseCase } from './application/use-cases/publish-offer.use-c
 import { TrackOfferUseCase } from './application/use-cases/track-offer.use-case';
 import { GetAnalyticsUseCase } from './application/use-cases/get-analytics.use-case';
 import { ImportOffersCsvUseCase } from './application/use-cases/import-offers-csv.use-case';
+import { CategorizeOfferUseCase } from './application/use-cases/categorize-offer.use-case';
+import { GeminiCategorizationService } from './application/services/gemini-categorization.service';
 import { OffersController } from './presentation/offers.controller';
 
 @Module({
@@ -32,6 +34,8 @@ import { OffersController } from './presentation/offers.controller';
     TrackOfferUseCase,
     GetAnalyticsUseCase,
     ImportOffersCsvUseCase,
+    GeminiCategorizationService,
+    CategorizeOfferUseCase,
     {
       provide: OFFERS_REPOSITORY,
       useClass: TypeOrmOffersRepository,

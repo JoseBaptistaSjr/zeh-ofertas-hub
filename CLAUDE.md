@@ -20,7 +20,7 @@ O objetivo é centralizar produtos com desconto de múltiplas fontes, permitindo
 
 > Mantenha esta seção atualizada sempre que um novo módulo for criado em `src/modules/`.
 
-- **`offers`** — gestão, curadoria e persistência de ofertas de e-commerce. Todos os endpoints requerem JWT. Endpoints ativos: `POST /offers`, `GET /offers?page=1&limit=20&store=AMAZON&status=ACTIVE&category=TECH&search=nike`, `GET /offers/analytics`, `POST /offers/import/csv` (multipart, campo `file`, retorna `{ imported, failed, errors[] }`), `PATCH /offers/:id`, `DELETE /offers/:id`, `POST /offers/:id/publish`, `GET /offers/:id/track`. Campo `category` suporta: `TECH`, `HOME`, `SMARTPHONES`, `AUDIO`, `BEAUTY`, `OTHER` (default `OTHER`).
+- **`offers`** — gestão, curadoria e persistência de ofertas de e-commerce. Todos os endpoints requerem JWT. Endpoints ativos: `POST /offers`, `GET /offers?page=1&limit=20&store=AMAZON&status=ACTIVE&category=TECH&search=nike`, `GET /offers/analytics`, `POST /offers/import/csv` (multipart, campo `file`, retorna `{ imported, failed, errors[] }`), `POST /offers/:id/categorize` (categorização automática via Gemini, retorna `{ category }`), `PATCH /offers/:id`, `DELETE /offers/:id`, `POST /offers/:id/publish`, `GET /offers/:id/track`. Campo `category` suporta: `TECH`, `HOME`, `SMARTPHONES`, `AUDIO`, `BEAUTY`, `OTHER` (default `OTHER`). Se `category` não for enviada no `POST /offers`, o Gemini é chamado automaticamente.
 - **`users`** — repositório de usuários, consumido internamente pelo módulo auth. Sem endpoints HTTP públicos.
 - **`auth`** — autenticação JWT stateless. Endpoint público: `POST /auth/login` → `{ accessToken }`. Token válido por `JWT_EXPIRES_IN` (padrão 7d).
 
@@ -271,6 +271,7 @@ JWT_EXPIRES_IN=7d
 - `[2026-03]` Adoção do **TypeORM** como ORM — integração oficial com NestJS, suporte a PostgreSQL e controle granular de migrations manuais via SQL.
 - `[2026-03]` Autenticação via **JWT stateless** — simplicidade de implementação em APIs REST, sem necessidade de session store no MVP.
 - `[2026-03]` Importador CSV genérico implementado com parser manual que suporta aspas e detecção automática de separador (`;` ou `,`). Parser específico para o CSV nativo da Shopee Afiliados (colunas: Item Name, Price, Offer Link, Shop Name) planejado como `POST /offers/import/shopee-csv` — aguardando volume de uso para justificar implementação.
+- `[2026-03]` Categorização automática via Gemini (`gemini-2.5-flash`) implementada em `GeminiCategorizationService`. Chamada apenas quando `category` não é informada no cadastro. Fallback para `OTHER` em caso de falha na API. Disponível também via `POST /offers/:id/categorize` para re-categorizar ofertas existentes.
 - `[YYYY-MM]` _(placeholder)_ — adicione aqui outras decisões conforme forem tomadas.
 
 ---
