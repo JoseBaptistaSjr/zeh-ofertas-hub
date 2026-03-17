@@ -53,6 +53,6 @@ import { OffersController } from './presentation/offers.controller';
       useClass: TypeOrmOffersRepository,
     },
   ],
-  exports: [],
+  exports: [CreateOfferUseCase],
 })
 export class OffersModule {}

@@ -15,7 +15,8 @@
       "Bash(taskkill /PID 6420 /F)",
       "Bash(cmd.exe /c \"taskkill /PID 6420 /F\")",
       "Bash(powershell -Command \"Stop-Process -Id 6420 -Force\")",
-      "Bash(powershell -Command \"Get-Process -Id 6420 -ErrorAction SilentlyContinue | Select-Object Name, Id, Path\")"
+      "Bash(powershell -Command \"Get-Process -Id 6420 -ErrorAction SilentlyContinue | Select-Object Name, Id, Path\")",
+      "Bash(find c:UsersDESKTOPDesktop -type d -name *zeh-ofertas*)"
     ]
   }
 }

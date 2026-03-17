@@ -7,6 +7,7 @@ import { AppService } from './app.service';
 import { OffersModule } from './modules/offers';
 import { UsersModule } from './modules/users/users.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { ShopeeModule } from './modules/integrations/shopee/shopee.module';
 import { JwtAuthGuard } from './modules/auth/infrastructure/guards/jwt-auth.guard';
 
 @Module({
@@ -33,6 +34,7 @@ import { JwtAuthGuard } from './modules/auth/infrastructure/guards/jwt-auth.guar
     OffersModule,
     UsersModule,
     AuthModule,
+    ShopeeModule,
   ],
   controllers: [AppController],
   providers: [
