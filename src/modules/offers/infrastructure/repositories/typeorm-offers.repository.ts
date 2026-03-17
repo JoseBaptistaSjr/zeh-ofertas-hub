@@ -33,6 +33,7 @@ export class TypeOrmOffersRepository implements IOffersRepository {
     const where = {
       ...(filters?.store && { store: filters.store }),
       ...(filters?.status && { status: filters.status }),
+      ...(filters?.category && { category: filters.category }),
       ...(filters?.search && { title: ILike(`%${filters.search}%`) }),
     };
 
