@@ -80,6 +80,17 @@ export const OfferSchema = new EntitySchema<Offer>({
       name: 'import_batch',
       nullable: true,
     },
+    couponCode: {
+      type: 'varchar',
+      length: 100,
+      name: 'coupon_code',
+      nullable: true,
+    },
+    expiresAt: {
+      type: 'timestamp',
+      name: 'expires_at',
+      nullable: true,
+    },
     clicks: {
       type: 'int',
       name: 'clicks',

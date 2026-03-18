@@ -18,6 +18,8 @@ export class Offer {
   readonly publishTarget: PublishTarget;
   readonly publishedAt?: Date;
   readonly importBatch?: string;
+  readonly couponCode?: string;
+  readonly expiresAt?: Date;
   readonly clicks: number;
   readonly createdAt: Date;
   readonly updatedAt: Date;
@@ -35,6 +37,8 @@ export class Offer {
     publishTarget?: PublishTarget;
     publishedAt?: Date;
     importBatch?: string;
+    couponCode?: string;
+    expiresAt?: Date;
     clicks?: number;
     createdAt: Date;
     updatedAt: Date;
@@ -52,6 +56,8 @@ export class Offer {
       this.publishTarget = props.publishTarget ?? PublishTarget.APP_ONLY;
       this.publishedAt = props.publishedAt;
       this.importBatch = props.importBatch;
+      this.couponCode = props.couponCode;
+      this.expiresAt = props.expiresAt;
       this.clicks = props.clicks ?? 0;
       this.createdAt = props.createdAt;
       this.updatedAt = props.updatedAt;

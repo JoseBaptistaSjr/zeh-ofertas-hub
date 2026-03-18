@@ -104,6 +104,16 @@ body {
   color: var(--color-badge-expired-text);
 }
 
+.badge-coupon {
+  background: #fefcbf;
+  color: #744210;
+}
+
+.badge-expires {
+  background: #fed7d7;
+  color: #9b2c2c;
+}
+
 .badge-publish-app {
   background: #e2e8f0;
   color: #4a5568;

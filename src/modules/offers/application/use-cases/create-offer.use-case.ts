@@ -34,6 +34,8 @@ export class CreateOfferUseCase {
       category: category ?? OfferCategory.OTHER,
       publishTarget: dto.publishTarget,
       importBatch: dto.importBatch,
+      couponCode: dto.couponCode,
+      expiresAt: dto.expiresAt ? new Date(dto.expiresAt) : undefined,
       createdAt: now,
       updatedAt: now,
     });

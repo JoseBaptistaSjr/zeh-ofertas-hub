@@ -256,6 +256,15 @@ function renderOffers(offers) {
     const publishedAtInfo = offer.publishedAt
       ? `<span class="offer-published-at">Publicado em ${new Date(offer.publishedAt).toLocaleString('pt-BR')}</span>`
       : '';
+
+    const couponBadge = offer.couponCode
+      ? `<span class="badge badge-coupon">🏷️ ${escHtml(offer.couponCode)}</span>`
+      : '';
+
+    const now = Date.now();
+    const expiresAtBadge = offer.expiresAt && new Date(offer.expiresAt).getTime() > now
+      ? `<span class="badge badge-expires">⏰ Expira ${new Date(offer.expiresAt).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })}</span>`
+      : '';
     const publishBtn = canPublishInstagram
       ? `<button class="btn btn-ghost btn-sm" onclick="handlePublish('${offer.id}')">${publishBtnLabel}</button>`
       : '';
@@ -269,6 +278,8 @@ function renderOffers(offers) {
             <span class="offer-card-title">${escHtml(offer.title)}</span>
             <span class="badge badge-${offer.status.toLowerCase()}">${statusLabel(offer.status)}</span>
             ${publishTargetBadge(offer.publishTarget ?? 'APP_ONLY')}
+            ${couponBadge}
+            ${expiresAtBadge}
           </div>
           <div class="offer-card-prices">
             <span class="price-discounted">${formatBRL(offer.discountedPrice)}</span>
@@ -502,8 +513,12 @@ function buildOfferBody(fd, defaultPublishTarget) {
   };
   const imageUrl    = fd.get('imageUrl')?.trim();
   const description = fd.get('description')?.trim();
+  const couponCode  = fd.get('couponCode')?.trim();
+  const expiresAt   = fd.get('expiresAt')?.trim();
   if (imageUrl)    body.imageUrl    = imageUrl;
   if (description) body.description = description;
+  if (couponCode)  body.couponCode  = couponCode;
+  if (expiresAt)   body.expiresAt   = new Date(expiresAt).toISOString();
   return body;
 }
 
@@ -619,6 +634,10 @@ window.handleEdit = function(id) {
   $('edit-category').value        = offer.category ?? 'OTHER';
   $('edit-publishTarget').value   = offer.publishTarget ?? 'APP_ONLY';
   $('edit-description').value     = offer.description ?? '';
+  $('edit-couponCode').value      = offer.couponCode ?? '';
+  $('edit-expiresAt').value       = offer.expiresAt
+    ? new Date(offer.expiresAt).toISOString().slice(0, 16)
+    : '';
   clearFeedback(editFeedback);
   editModal.hidden = false;
 };
@@ -644,6 +663,8 @@ editForm.addEventListener('submit', async e => {
   const category        = $('edit-category').value;
   const publishTarget   = $('edit-publishTarget').value;
   const description     = $('edit-description').value.trim();
+  const couponCode      = $('edit-couponCode').value.trim();
+  const expiresAtRaw    = $('edit-expiresAt').value;
 
   if (title)             body.title           = title;
   if (!isNaN(originalPrice))   body.originalPrice   = originalPrice;
@@ -653,6 +674,8 @@ editForm.addEventListener('submit', async e => {
   if (category)          body.category        = category;
   if (publishTarget)     body.publishTarget   = publishTarget;
   if (description)       body.description     = description;
+  body.couponCode = couponCode || null;
+  body.expiresAt  = expiresAtRaw ? new Date(expiresAtRaw).toISOString() : null;
 
   try {
     await apiFetch(`/offers/${id}`, { method: 'PATCH', body: JSON.stringify(body) });

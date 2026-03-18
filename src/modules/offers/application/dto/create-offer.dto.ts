@@ -1,4 +1,5 @@
 import {
+  IsDateString,
   IsEnum,
   IsNumber,
   IsOptional,
@@ -52,4 +53,12 @@ export class CreateOfferDto {
   @IsOptional()
   @IsUUID()
   importBatch?: string;
+
+  @IsOptional()
+  @IsString()
+  couponCode?: string;
+
+  @IsOptional()
+  @IsDateString()
+  expiresAt?: string;
 }

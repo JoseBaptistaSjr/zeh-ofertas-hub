@@ -29,6 +29,10 @@ export class UpdateOfferUseCase {
       throw new BadRequestException('Cannot reactivate an expired offer');
     }
 
-    await this.offersRepository.update(id, dto);
+    const { expiresAt, ...rest } = dto;
+    await this.offersRepository.update(id, {
+      ...rest,
+      ...(expiresAt !== undefined && { expiresAt: expiresAt ? new Date(expiresAt) : undefined }),
+    });
   }
 }
