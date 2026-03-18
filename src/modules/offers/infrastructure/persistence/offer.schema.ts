@@ -2,6 +2,7 @@ import { EntitySchema } from 'typeorm';
 import { OfferStatus } from '../../domain/offer-status.enum';
 import { OfferStore } from '../../domain/offer-store.enum';
 import { OfferCategory } from '../../domain/offer-category.enum';
+import { PublishTarget } from '../../domain/offer-publish-target.enum';
 import { Offer } from '../../domain/offer.entity';
 
 export const OfferSchema = new EntitySchema<Offer>({
@@ -60,6 +61,24 @@ export const OfferSchema = new EntitySchema<Offer>({
       enum: OfferCategory,
       nullable: false,
       default: OfferCategory.OTHER,
+    },
+    publishTarget: {
+      type: 'varchar',
+      length: 20,
+      name: 'publish_target',
+      enum: PublishTarget,
+      nullable: false,
+      default: PublishTarget.APP_ONLY,
+    },
+    publishedAt: {
+      type: 'timestamp with time zone',
+      name: 'published_at',
+      nullable: true,
+    },
+    importBatch: {
+      type: 'uuid',
+      name: 'import_batch',
+      nullable: true,
     },
     clicks: {
       type: 'int',

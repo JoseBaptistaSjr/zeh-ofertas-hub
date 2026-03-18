@@ -104,6 +104,28 @@ body {
   color: var(--color-badge-expired-text);
 }
 
+.badge-publish-app {
+  background: #e2e8f0;
+  color: #4a5568;
+}
+
+.badge-publish-instagram {
+  background: #e9d8fd;
+  color: #553c9a;
+}
+
+.badge-publish-both {
+  background: #c6f6d5;
+  color: #276749;
+}
+
+.offer-published-at {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+  margin-top: 0.25rem;
+}
+
 /* ── Main layout ─────────────────────────────────────────── */
 
 .main {
@@ -201,6 +223,13 @@ body {
   border-color: var(--color-border);
 }
 .btn-ghost:hover { background: var(--color-bg); }
+
+.btn-instagram {
+  background: #4C1D95;
+  color: #fff;
+  border-color: #4C1D95;
+}
+.btn-instagram:hover { background: #3B1578; border-color: #3B1578; }
 
 .btn-sm {
   padding: 0.3rem 0.7rem;
@@ -496,6 +525,8 @@ textarea { resize: vertical; }
   padding: 1rem;
 }
 
+#confirm-modal { z-index: 300; }
+
 .modal {
   background: var(--color-surface);
   border-radius: var(--radius);
@@ -628,11 +659,95 @@ textarea { resize: vertical; }
   flex-wrap: wrap;
 }
 
+.action-buttons {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+/* ── Analytics dual ──────────────────────────────────────── */
+
+.analytics-dual {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.analytics-column {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+}
+
+.analytics-column-stat {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.875rem;
+}
+
+.analytics-column-stat:last-child { border-bottom: none; }
+
+.analytics-column-label {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.analytics-column-value {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.analytics-top-title {
+  max-width: 60%;
+  text-align: right;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.analytics-divider {
+  border: none;
+  border-top: 1px solid var(--color-border);
+  margin-bottom: 1rem;
+}
+
+/* ── Modal data section ──────────────────────────────────── */
+
+.modal-data-divider {
+  border: none;
+  border-top: 1px solid var(--color-border);
+  margin: 1.25rem 0 1rem;
+}
+
+.modal-data-title {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.75rem;
+}
+
 /* ── Responsive ──────────────────────────────────────────── */
 
 @media (max-width: 600px) {
-  .form-grid { grid-template-columns: 1fr; }
-  .span-2    { grid-column: span 1; }
-  .modal     { padding: 1.25rem; }
-  .login-card { padding: 1.5rem 1.25rem; }
+  .form-grid        { grid-template-columns: 1fr; }
+  .span-2           { grid-column: span 1; }
+  .modal            { padding: 1.25rem; }
+  .login-card       { padding: 1.5rem 1.25rem; }
+  .analytics-dual   { grid-template-columns: 1fr; }
 }

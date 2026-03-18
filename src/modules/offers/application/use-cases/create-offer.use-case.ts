@@ -32,6 +32,8 @@ export class CreateOfferUseCase {
       store: dto.store,
       status: dto.status,
       category: category ?? OfferCategory.OTHER,
+      publishTarget: dto.publishTarget,
+      importBatch: dto.importBatch,
       createdAt: now,
       updatedAt: now,
     });

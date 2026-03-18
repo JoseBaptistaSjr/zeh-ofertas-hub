@@ -20,6 +20,8 @@ import { GetOfferByIdUseCase } from './application/use-cases/get-offer-by-id.use
 import { CategorizeOfferUseCase } from './application/use-cases/categorize-offer.use-case';
 import { BulkDeleteOffersUseCase } from './application/use-cases/bulk-delete-offers.use-case';
 import { CleanupStaleOffersUseCase } from './application/use-cases/cleanup-stale-offers.use-case';
+import { MarkOfferPublishedUseCase } from './application/use-cases/mark-offer-published.use-case';
+import { RollbackImportUseCase } from './application/use-cases/rollback-import.use-case';
 import { OffersCleanupScheduler } from './infrastructure/scheduler/offers-cleanup.scheduler';
 import { GeminiCategorizationService } from './application/services/gemini-categorization.service';
 import { OffersController } from './presentation/offers.controller';
@@ -47,6 +49,8 @@ import { OffersController } from './presentation/offers.controller';
     GetOfferByIdUseCase,
     BulkDeleteOffersUseCase,
     CleanupStaleOffersUseCase,
+    MarkOfferPublishedUseCase,
+    RollbackImportUseCase,
     OffersCleanupScheduler,
     {
       provide: OFFERS_REPOSITORY,

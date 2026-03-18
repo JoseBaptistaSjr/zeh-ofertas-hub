@@ -35,8 +35,23 @@
       </div>
     </section>
 
-    <!-- Analytics por loja -->
-    <section class="section" aria-label="Analytics por loja">
+    <!-- Analytics Dual + por loja -->
+    <section class="section" aria-label="Analytics">
+      <div class="analytics-dual">
+        <div class="analytics-column">
+          <h2 class="section-title">📱 Performance Mobile</h2>
+          <p class="analytics-column-stat"><span class="analytics-column-label">Cliques</span><span id="analytics-mobile-clicks" class="analytics-column-value">—</span></p>
+          <p class="analytics-column-stat"><span class="analytics-column-label">Ofertas</span><span id="analytics-mobile-offers" class="analytics-column-value">—</span></p>
+          <p class="analytics-column-stat analytics-column-top"><span class="analytics-column-label">Mais clicada</span><span id="analytics-mobile-top" class="analytics-column-value analytics-top-title">—</span></p>
+        </div>
+        <div class="analytics-column">
+          <h2 class="section-title">📸 Performance Social</h2>
+          <p class="analytics-column-stat"><span class="analytics-column-label">Cliques</span><span id="analytics-social-clicks" class="analytics-column-value">—</span></p>
+          <p class="analytics-column-stat"><span class="analytics-column-label">Ofertas</span><span id="analytics-social-offers" class="analytics-column-value">—</span></p>
+          <p class="analytics-column-stat analytics-column-top"><span class="analytics-column-label">Mais clicada</span><span id="analytics-social-top" class="analytics-column-value analytics-top-title">—</span></p>
+        </div>
+      </div>
+      <hr class="analytics-divider" />
       <h2 class="section-title">Cliques por loja</h2>
       <div id="analytics-content">
         <p class="feedback" id="analytics-feedback"></p>
@@ -53,84 +68,11 @@
       </div>
     </section>
 
-    <!-- Formulário de criação -->
+    <!-- Ações -->
     <section class="section">
-      <div class="section-actions">
-        <button class="btn btn-primary collapsible-toggle" id="form-toggle" aria-expanded="false" aria-controls="create-form">
-          + Nova oferta
-        </button>
-        <button class="btn btn-ghost" id="import-csv-btn">Importar CSV</button>
-        <input type="file" id="import-csv-input" accept=".csv,text/csv" hidden />
-        <button class="btn btn-ghost" id="import-shopee-csv-btn">Importar Shopee CSV</button>
-        <input type="file" id="import-shopee-csv-input" accept=".csv" hidden />
-        <button class="btn btn-ghost" id="cleanup-btn">Limpeza</button>
-      </div>
-      <p id="import-feedback" class="feedback" aria-live="polite"></p>
-
-      <div id="create-form" class="collapsible" hidden>
-        <form id="offer-form" novalidate>
-          <div class="form-grid">
-            <div class="form-group span-2">
-              <label for="f-title">Título *</label>
-              <input id="f-title" name="title" type="text" required placeholder="Ex: MacBook Air M2 13&quot; 8GB" />
-            </div>
-            <div class="form-group">
-              <label for="f-originalPrice">Preço original (R$) *</label>
-              <input id="f-originalPrice" name="originalPrice" type="number" step="0.01" min="0" required placeholder="9999.99" />
-            </div>
-            <div class="form-group">
-              <label for="f-discountedPrice">Preço com desconto (R$) *</label>
-              <input id="f-discountedPrice" name="discountedPrice" type="number" step="0.01" min="0" required placeholder="7499.00" />
-            </div>
-            <div class="form-group">
-              <label for="f-store">Loja *</label>
-              <select id="f-store" name="store" required>
-                <option value="">Selecione…</option>
-                <option value="AMAZON">Amazon</option>
-                <option value="MERCADO_LIVRE">Mercado Livre</option>
-                <option value="MAGALU">Magazine Luiza</option>
-                <option value="SHOPEE">Shopee</option>
-                <option value="OTHER">Outra</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="f-category">Categoria</label>
-              <select id="f-category" name="category">
-                <option value="OTHER">Outros</option>
-                <option value="TECH">Tech &amp; Gamer</option>
-                <option value="SMARTPHONES">Smartphones</option>
-                <option value="HOME">Casa &amp; Cozinha</option>
-                <option value="AUDIO">Áudio &amp; Vídeo</option>
-                <option value="BEAUTY">Beleza</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="f-status">Status *</label>
-              <select id="f-status" name="status" required>
-                <option value="ACTIVE">Ativa</option>
-                <option value="INACTIVE">Inativa</option>
-                <option value="EXPIRED">Expirada</option>
-              </select>
-            </div>
-            <div class="form-group span-2">
-              <label for="f-link">Link da oferta *</label>
-              <input id="f-link" name="link" type="url" required placeholder="https://…" />
-            </div>
-            <div class="form-group span-2">
-              <label for="f-imageUrl">URL da imagem</label>
-              <input id="f-imageUrl" name="imageUrl" type="url" placeholder="https://…" />
-            </div>
-            <div class="form-group span-2">
-              <label for="f-description">Descrição</label>
-              <textarea id="f-description" name="description" rows="2" placeholder="Menor preço histórico…"></textarea>
-            </div>
-          </div>
-          <div class="form-actions">
-            <button type="submit" class="btn btn-primary" id="submit-btn">Criar oferta</button>
-            <button type="button" class="btn btn-ghost" id="cancel-btn">Cancelar</button>
-          </div>
-          <p id="form-feedback" class="feedback" aria-live="polite"></p>
-        </form>
+      <div class="action-buttons">
+        <button class="btn btn-primary" id="btn-app-create">+ Criar para App</button>
+        <button class="btn btn-instagram" id="btn-social-create">+ Criar para Social</button>
       </div>
     </section>
 
@@ -166,7 +108,14 @@
           <option value="desc">Mais clicados</option>
           <option value="asc">Menos clicados</option>
         </select>
+        <select id="filter-publish-target" aria-label="Filtrar por destino">
+          <option value="">Todos os destinos</option>
+          <option value="APP_ONLY">📱 Apenas App</option>
+          <option value="INSTAGRAM">📸 Apenas Instagram</option>
+          <option value="BOTH">📱📸 App e Instagram</option>
+        </select>
         <button class="btn btn-ghost" id="filter-clear">Limpar</button>
+        <button class="btn btn-ghost" id="cleanup-btn">🧹 Limpeza</button>
       </div>
     </section>
 
@@ -245,6 +194,25 @@
               <option value="EXPIRED">Expirada</option>
             </select>
           </div>
+          <div class="form-group">
+            <label for="edit-category">Categoria</label>
+            <select id="edit-category" name="category">
+              <option value="OTHER">Outros</option>
+              <option value="TECH">Tech &amp; Gamer</option>
+              <option value="SMARTPHONES">Smartphones</option>
+              <option value="HOME">Casa &amp; Cozinha</option>
+              <option value="AUDIO">Áudio &amp; Vídeo</option>
+              <option value="BEAUTY">Beleza</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="edit-publishTarget">Destino de publicação</label>
+            <select id="edit-publishTarget" name="publishTarget">
+              <option value="APP_ONLY">📱 Apenas App</option>
+              <option value="INSTAGRAM">📸 Apenas Instagram</option>
+              <option value="BOTH">📱📸 App e Instagram</option>
+            </select>
+          </div>
           <div class="form-group span-2">
             <label for="edit-description">Descrição</label>
             <textarea id="edit-description" name="description" rows="2"></textarea>
@@ -255,6 +223,174 @@
           <button type="button" class="btn btn-ghost" id="edit-cancel">Cancelar</button>
         </div>
         <p id="edit-feedback" class="feedback" aria-live="polite"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal — Criar para App -->
+  <div id="modal-app" class="modal-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="modal-app-title">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h2 id="modal-app-title" class="modal-title">📱 Nova Oferta — Foco Mobile</h2>
+        <button type="button" class="btn btn-ghost btn-sm" id="modal-app-close" aria-label="Fechar">✕</button>
+      </div>
+      <form id="form-app" novalidate>
+        <input type="hidden" name="publishTarget" value="APP_ONLY" />
+        <div class="form-grid">
+          <div class="form-group span-2">
+            <label for="app-title">Título *</label>
+            <input id="app-title" name="title" type="text" required placeholder="Ex: MacBook Air M2 13&quot; 8GB" />
+          </div>
+          <div class="form-group">
+            <label for="app-originalPrice">Preço original (R$) *</label>
+            <input id="app-originalPrice" name="originalPrice" type="number" step="0.01" min="0" required placeholder="9999.99" />
+          </div>
+          <div class="form-group">
+            <label for="app-discountedPrice">Preço com desconto (R$) *</label>
+            <input id="app-discountedPrice" name="discountedPrice" type="number" step="0.01" min="0" required placeholder="7499.00" />
+          </div>
+          <div class="form-group">
+            <label for="app-store">Loja *</label>
+            <select id="app-store" name="store" required>
+              <option value="">Selecione…</option>
+              <option value="AMAZON">Amazon</option>
+              <option value="MERCADO_LIVRE">Mercado Livre</option>
+              <option value="MAGALU">Magazine Luiza</option>
+              <option value="SHOPEE">Shopee</option>
+              <option value="OTHER">Outra</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="app-category">Categoria</label>
+            <select id="app-category" name="category">
+              <option value="OTHER">Outros</option>
+              <option value="TECH">Tech &amp; Gamer</option>
+              <option value="SMARTPHONES">Smartphones</option>
+              <option value="HOME">Casa &amp; Cozinha</option>
+              <option value="AUDIO">Áudio &amp; Vídeo</option>
+              <option value="BEAUTY">Beleza</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="app-status">Status *</label>
+            <select id="app-status" name="status" required>
+              <option value="ACTIVE">Ativa</option>
+              <option value="INACTIVE">Inativa</option>
+              <option value="EXPIRED">Expirada</option>
+            </select>
+          </div>
+          <div class="form-group span-2">
+            <label for="app-link">Link da oferta *</label>
+            <input id="app-link" name="link" type="url" required placeholder="https://…" />
+          </div>
+          <div class="form-group span-2">
+            <label for="app-imageUrl">URL da imagem</label>
+            <input id="app-imageUrl" name="imageUrl" type="url" placeholder="https://…" />
+          </div>
+          <div class="form-group span-2">
+            <label for="app-description">Descrição</label>
+            <textarea id="app-description" name="description" rows="2" placeholder="Menor preço histórico…"></textarea>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" id="form-app-submit">Criar para App</button>
+          <button type="button" class="btn btn-ghost" id="form-app-cancel">Cancelar</button>
+        </div>
+        <p id="form-app-feedback" class="feedback" aria-live="polite"></p>
+      </form>
+
+      <hr class="modal-data-divider" />
+      <div class="modal-data-section">
+        <h3 class="modal-data-title">Gestão de Dados</h3>
+        <div class="section-actions">
+          <button class="btn btn-ghost btn-sm" id="import-csv-btn">Importar CSV</button>
+          <input type="file" id="import-csv-input" accept=".csv,text/csv" hidden />
+          <button class="btn btn-ghost btn-sm" id="import-shopee-csv-btn">Importar Shopee CSV</button>
+          <input type="file" id="import-shopee-csv-input" accept=".csv" hidden />
+
+          <button class="btn btn-danger btn-sm" id="btn-rollback">↩ Desfazer Importação</button>
+        </div>
+        <p id="import-feedback" class="feedback" aria-live="polite"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal — Criar para Social -->
+  <div id="modal-social" class="modal-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="modal-social-title">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h2 id="modal-social-title" class="modal-title">📸 Nova Oferta — Foco Instagram</h2>
+        <button type="button" class="btn btn-ghost btn-sm" id="modal-social-close" aria-label="Fechar">✕</button>
+      </div>
+      <form id="form-social" novalidate>
+        <div class="form-grid">
+          <div class="form-group span-2">
+            <label for="social-title">Título *</label>
+            <input id="social-title" name="title" type="text" required placeholder="Ex: MacBook Air M2 13&quot; 8GB" />
+          </div>
+          <div class="form-group">
+            <label for="social-originalPrice">Preço original (R$) *</label>
+            <input id="social-originalPrice" name="originalPrice" type="number" step="0.01" min="0" required placeholder="9999.99" />
+          </div>
+          <div class="form-group">
+            <label for="social-discountedPrice">Preço com desconto (R$) *</label>
+            <input id="social-discountedPrice" name="discountedPrice" type="number" step="0.01" min="0" required placeholder="7499.00" />
+          </div>
+          <div class="form-group">
+            <label for="social-store">Loja *</label>
+            <select id="social-store" name="store" required>
+              <option value="">Selecione…</option>
+              <option value="AMAZON">Amazon</option>
+              <option value="MERCADO_LIVRE">Mercado Livre</option>
+              <option value="MAGALU">Magazine Luiza</option>
+              <option value="SHOPEE">Shopee</option>
+              <option value="OTHER">Outra</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="social-category">Categoria</label>
+            <select id="social-category" name="category">
+              <option value="OTHER">Outros</option>
+              <option value="TECH">Tech &amp; Gamer</option>
+              <option value="SMARTPHONES">Smartphones</option>
+              <option value="HOME">Casa &amp; Cozinha</option>
+              <option value="AUDIO">Áudio &amp; Vídeo</option>
+              <option value="BEAUTY">Beleza</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="social-status">Status *</label>
+            <select id="social-status" name="status" required>
+              <option value="ACTIVE">Ativa</option>
+              <option value="INACTIVE">Inativa</option>
+              <option value="EXPIRED">Expirada</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="social-publishTarget">Destino de publicação *</label>
+            <select id="social-publishTarget" name="publishTarget" required>
+              <option value="INSTAGRAM">📸 Apenas Instagram</option>
+              <option value="BOTH">📱📸 App e Instagram</option>
+            </select>
+          </div>
+          <div class="form-group span-2">
+            <label for="social-link">Link da oferta *</label>
+            <input id="social-link" name="link" type="url" required placeholder="https://…" />
+          </div>
+          <div class="form-group span-2">
+            <label for="social-imageUrl">URL da imagem</label>
+            <input id="social-imageUrl" name="imageUrl" type="url" placeholder="https://…" />
+          </div>
+          <div class="form-group span-2">
+            <label for="social-description">Descrição</label>
+            <textarea id="social-description" name="description" rows="2" placeholder="Menor preço histórico…"></textarea>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-instagram" id="form-social-submit">Criar para Social</button>
+          <button type="button" class="btn btn-ghost" id="form-social-cancel">Cancelar</button>
+        </div>
+        <p id="form-social-feedback" class="feedback" aria-live="polite"></p>
       </form>
     </div>
   </div>

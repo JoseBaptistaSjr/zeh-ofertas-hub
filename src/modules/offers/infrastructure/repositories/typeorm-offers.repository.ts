@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { DataSource, ILike } from 'typeorm';
+import { DataSource, ILike, In } from 'typeorm';
 import type { IOffersRepository, OfferFilters } from '../../domain/offers-repository.interface';
 import type { AnalyticsResult } from '../../application/use-cases/get-analytics.use-case';
 import { Offer } from '../../domain/offer.entity';
+import { PublishTarget } from '../../domain/offer-publish-target.enum';
 import { OfferSchema } from '../persistence/offer.schema';
 
 @Injectable()
@@ -30,11 +31,18 @@ export class TypeOrmOffersRepository implements IOffersRepository {
   }
 
   async findAll(page: number, limit: number, filters?: OfferFilters): Promise<{ data: Offer[]; total: number }> {
+    const publishTargetFilter = filters?.origin === 'app'
+      ? { publishTarget: In([PublishTarget.APP_ONLY, PublishTarget.BOTH]) }
+      : filters?.publishTarget
+        ? { publishTarget: filters.publishTarget }
+        : {};
+
     const where = {
       ...(filters?.store && { store: filters.store }),
       ...(filters?.status && { status: filters.status }),
       ...(filters?.category && { category: filters.category }),
       ...(filters?.search && { title: ILike(`%${filters.search}%`) }),
+      ...publishTargetFilter,
     };
 
     const order = filters?.orderByClicks
@@ -62,37 +70,64 @@ export class TypeOrmOffersRepository implements IOffersRepository {
     return { deleted: result.affected ?? 0 };
   }
 
-  async getAnalytics(): Promise<AnalyticsResult> {
-    const repo = this.dataSource.getRepository(OfferSchema);
+  async findLastImportBatch(): Promise<string | null> {
+    const row = await this.dataSource.getRepository(OfferSchema)
+      .createQueryBuilder('offer')
+      .select('offer.importBatch', 'batchId')
+      .where('offer.importBatch IS NOT NULL')
+      .orderBy('offer.createdAt', 'DESC')
+      .limit(1)
+      .getRawOne<{ batchId: string }>();
 
-    const totalsRaw = await repo
+    return row?.batchId ?? null;
+  }
+
+  async deleteByImportBatch(batchId: string): Promise<number> {
+    const result = await this.dataSource.getRepository(OfferSchema)
+      .createQueryBuilder()
+      .delete()
+      .where('import_batch = :batchId', { batchId })
+      .execute();
+
+    return result.affected ?? 0;
+  }
+
+  async getAnalytics(publishTarget?: PublishTarget): Promise<AnalyticsResult> {
+    const repo = this.dataSource.getRepository(OfferSchema);
+    const pt = publishTarget;
+
+    const totalsQb = repo
       .createQueryBuilder('offer')
       .select('COUNT(offer.id)', 'totalOffers')
-      .addSelect('SUM(offer.clicks)', 'totalClicks')
-      .getRawOne<{ totalOffers: string; totalClicks: string | null }>();
+      .addSelect('SUM(offer.clicks)', 'totalClicks');
+    if (pt) totalsQb.where('offer.publishTarget = :pt', { pt });
+    const totalsRaw = await totalsQb.getRawOne<{ totalOffers: string; totalClicks: string | null }>();
 
-    const byStoreRaw = await repo
+    const byStoreQb = repo
       .createQueryBuilder('offer')
       .select('offer.store', 'store')
       .addSelect('COUNT(offer.id)', 'offerCount')
       .addSelect('SUM(offer.clicks)', 'totalClicks')
       .groupBy('offer.store')
-      .orderBy('SUM(offer.clicks)', 'DESC')
-      .getRawMany<{ store: string; offerCount: string; totalClicks: string | null }>();
+      .orderBy('SUM(offer.clicks)', 'DESC');
+    if (pt) byStoreQb.where('offer.publishTarget = :pt', { pt });
+    const byStoreRaw = await byStoreQb.getRawMany<{ store: string; offerCount: string; totalClicks: string | null }>();
 
-    const byStatusRaw = await repo
+    const byStatusQb = repo
       .createQueryBuilder('offer')
       .select('offer.status', 'status')
       .addSelect('COUNT(offer.id)', 'offerCount')
-      .groupBy('offer.status')
-      .getRawMany<{ status: string; offerCount: string }>();
+      .groupBy('offer.status');
+    if (pt) byStatusQb.where('offer.publishTarget = :pt', { pt });
+    const byStatusRaw = await byStatusQb.getRawMany<{ status: string; offerCount: string }>();
 
-    const topOffersRaw = await repo
+    const topOffersQb = repo
       .createQueryBuilder('offer')
       .select(['offer.id', 'offer.title', 'offer.store', 'offer.clicks'])
       .orderBy('offer.clicks', 'DESC')
-      .limit(5)
-      .getMany();
+      .limit(5);
+    if (pt) topOffersQb.where('offer.publishTarget = :pt', { pt });
+    const topOffersRaw = await topOffersQb.getMany();
 
     return {
       totalOffers: Number(totalsRaw?.totalOffers ?? 0),

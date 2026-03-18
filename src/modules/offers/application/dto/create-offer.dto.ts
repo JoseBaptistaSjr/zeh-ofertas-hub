@@ -4,11 +4,13 @@ import {
   IsOptional,
   IsString,
   IsUrl,
+  IsUUID,
   Min,
 } from 'class-validator';
 import { OfferStatus } from '../../domain/offer-status.enum';
 import { OfferStore } from '../../domain/offer-store.enum';
 import { OfferCategory } from '../../domain/offer-category.enum';
+import { PublishTarget } from '../../domain/offer-publish-target.enum';
 
 export class CreateOfferDto {
   @IsString()
@@ -42,4 +44,12 @@ export class CreateOfferDto {
   @IsOptional()
   @IsEnum(OfferCategory)
   category?: OfferCategory;
+
+  @IsOptional()
+  @IsEnum(PublishTarget)
+  publishTarget?: PublishTarget;
+
+  @IsOptional()
+  @IsUUID()
+  importBatch?: string;
 }

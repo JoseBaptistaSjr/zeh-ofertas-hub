@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseIntPipe, ParseUUIDPipe, Patch, Post, Query, Redirect, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseEnumPipe, ParseIntPipe, ParseUUIDPipe, Patch, Post, Query, Redirect, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Public } from '../../../shared/decorators/public.decorator';
 import { CreateOfferUseCase } from '../application/use-cases/create-offer.use-case';
@@ -14,8 +14,11 @@ import { GetOfferByIdUseCase } from '../application/use-cases/get-offer-by-id.us
 import { CategorizeOfferUseCase } from '../application/use-cases/categorize-offer.use-case';
 import { BulkDeleteOffersUseCase } from '../application/use-cases/bulk-delete-offers.use-case';
 import { CleanupStaleOffersUseCase } from '../application/use-cases/cleanup-stale-offers.use-case';
+import { MarkOfferPublishedUseCase } from '../application/use-cases/mark-offer-published.use-case';
+import { RollbackImportUseCase, RollbackImportResult } from '../application/use-cases/rollback-import.use-case';
 import type { Offer } from '../domain/offer.entity';
 import { OfferCategory } from '../domain/offer-category.enum';
+import { PublishTarget } from '../domain/offer-publish-target.enum';
 import { CreateOfferDto } from '../application/dto/create-offer.dto';
 import { ListOffersDto } from '../application/dto/list-offers.dto';
 import { UpdateOfferDto } from '../application/dto/update-offer.dto';
@@ -37,6 +40,8 @@ export class OffersController {
     private readonly getOfferByIdUseCase: GetOfferByIdUseCase,
     private readonly bulkDeleteOffersUseCase: BulkDeleteOffersUseCase,
     private readonly cleanupStaleOffersUseCase: CleanupStaleOffersUseCase,
+    private readonly markOfferPublishedUseCase: MarkOfferPublishedUseCase,
+    private readonly rollbackImportUseCase: RollbackImportUseCase,
   ) {}
 
   @Post()
@@ -54,8 +59,10 @@ export class OffersController {
 
   @Get('analytics')
   @HttpCode(HttpStatus.OK)
-  async analytics(): Promise<AnalyticsResult> {
-    return this.getAnalyticsUseCase.execute();
+  async analytics(
+    @Query('publishTarget', new ParseEnumPipe(PublishTarget, { optional: true })) publishTarget?: PublishTarget,
+  ): Promise<AnalyticsResult> {
+    return this.getAnalyticsUseCase.execute(publishTarget);
   }
 
   @Post('import/csv')
@@ -84,6 +91,12 @@ export class OffersController {
   @UseInterceptors(FileInterceptor('file'))
   async importShopeeCsv(@UploadedFile() file: Express.Multer.File): Promise<ImportCsvResult> {
     return this.importShopeeOffersCsvUseCase.execute(file.buffer);
+  }
+
+  @Post('import/rollback')
+  @HttpCode(HttpStatus.OK)
+  async rollbackImport(): Promise<RollbackImportResult> {
+    return this.rollbackImportUseCase.execute();
   }
 
   @Public()
@@ -120,6 +133,12 @@ export class OffersController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async publish(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     await this.publishOfferUseCase.execute(id);
+  }
+
+  @Patch(':id/mark-published')
+  @HttpCode(HttpStatus.OK)
+  async markPublished(@Param('id', ParseUUIDPipe) id: string): Promise<Offer> {
+    return this.markOfferPublishedUseCase.execute(id);
   }
 
   @Public()

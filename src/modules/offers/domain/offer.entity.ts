@@ -3,6 +3,7 @@
 import { OfferStatus } from './offer-status.enum';
 import { OfferStore } from './offer-store.enum';
 import { OfferCategory } from './offer-category.enum';
+import { PublishTarget } from './offer-publish-target.enum';
 
 export class Offer {
   readonly id: string;
@@ -14,6 +15,9 @@ export class Offer {
   readonly store: OfferStore;
   readonly status: OfferStatus;
   readonly category: OfferCategory;
+  readonly publishTarget: PublishTarget;
+  readonly publishedAt?: Date;
+  readonly importBatch?: string;
   readonly clicks: number;
   readonly createdAt: Date;
   readonly updatedAt: Date;
@@ -28,6 +32,9 @@ export class Offer {
     store: OfferStore;
     status: OfferStatus;
     category?: OfferCategory;
+    publishTarget?: PublishTarget;
+    publishedAt?: Date;
+    importBatch?: string;
     clicks?: number;
     createdAt: Date;
     updatedAt: Date;
@@ -42,6 +49,9 @@ export class Offer {
       this.store = props.store;
       this.status = props.status;
       this.category = props.category ?? OfferCategory.OTHER;
+      this.publishTarget = props.publishTarget ?? PublishTarget.APP_ONLY;
+      this.publishedAt = props.publishedAt;
+      this.importBatch = props.importBatch;
       this.clicks = props.clicks ?? 0;
       this.createdAt = props.createdAt;
       this.updatedAt = props.updatedAt;

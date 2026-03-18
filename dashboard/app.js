@@ -23,6 +23,7 @@ let state = {
   status: '',
   category: '',
   orderByClicks: '',
+  publishTarget: '',
   offers: [],
 };
 
@@ -43,19 +44,26 @@ const metricClicks  = $('metric-clicks');
 const metricTop     = $('metric-top');
 const activeCount   = $('active-count');
 
-const formToggle    = $('form-toggle');
-const createForm    = $('create-form');
-const offerForm     = $('offer-form');
-const formFeedback  = $('form-feedback');
-const submitBtn     = $('submit-btn');
-const cancelBtn     = $('cancel-btn');
+const btnAppCreate    = $('btn-app-create');
+const btnSocialCreate = $('btn-social-create');
 
-const filterSearch   = $('filter-search');
-const filterStore    = $('filter-store');
-const filterStatus   = $('filter-status');
-const filterCategory = $('filter-category');
-const filterOrder    = $('filter-order');
-const filterClear    = $('filter-clear');
+const modalApp          = $('modal-app');
+const formApp           = $('form-app');
+const formAppFeedback   = $('form-app-feedback');
+const formAppSubmit     = $('form-app-submit');
+
+const modalSocial         = $('modal-social');
+const formSocial          = $('form-social');
+const formSocialFeedback  = $('form-social-feedback');
+const formSocialSubmit    = $('form-social-submit');
+
+const filterSearch         = $('filter-search');
+const filterStore          = $('filter-store');
+const filterStatus         = $('filter-status');
+const filterCategory       = $('filter-category');
+const filterOrder          = $('filter-order');
+const filterPublishTarget  = $('filter-publish-target');
+const filterClear          = $('filter-clear');
 
 const confirmModal  = $('confirm-modal');
 const confirmTitle  = $('confirm-title');
@@ -118,6 +126,16 @@ function statusLabel(status) {
 function categoryLabel(category) {
   const map = { TECH: 'Tech & Gamer', HOME: 'Casa & Cozinha', SMARTPHONES: 'Smartphones', AUDIO: 'Áudio & Vídeo', BEAUTY: 'Beleza', OTHER: 'Outros' };
   return map[category] || category;
+}
+
+function publishTargetBadge(target) {
+  const map = {
+    APP_ONLY:  { label: '📱 App',      cls: 'badge-publish-app' },
+    INSTAGRAM: { label: '📸 Instagram', cls: 'badge-publish-instagram' },
+    BOTH:      { label: '📱📸 Ambos',   cls: 'badge-publish-both' },
+  };
+  const info = map[target] ?? map['APP_ONLY'];
+  return `<span class="badge ${info.cls}">${info.label}</span>`;
 }
 
 function logout() {
@@ -194,10 +212,11 @@ async function loadOffers() {
     page: state.page,
     limit: state.limit,
   });
-  if (state.store)          params.set('store',          state.store);
-  if (state.status)         params.set('status',         state.status);
-  if (state.category)       params.set('category',       state.category);
-  if (state.orderByClicks)  params.set('orderByClicks',  state.orderByClicks);
+  if (state.store)           params.set('store',           state.store);
+  if (state.status)          params.set('status',          state.status);
+  if (state.category)        params.set('category',        state.category);
+  if (state.orderByClicks)   params.set('orderByClicks',   state.orderByClicks);
+  if (state.publishTarget)   params.set('publishTarget',   state.publishTarget);
   if (state.search && state.search.length >= 3) params.set('search', state.search);
 
   try {
@@ -231,6 +250,16 @@ function renderOffers(offers) {
       ? `<img class="offer-card-image" src="${escHtml(offer.imageUrl)}" alt="${escHtml(offer.title)}" loading="lazy" onerror="this.replaceWith(makePlaceholder())" />`
       : `<div class="offer-card-image-placeholder">🛍️</div>`;
 
+    const canPublishInstagram = offer.publishTarget === 'INSTAGRAM' || offer.publishTarget === 'BOTH';
+    const isRepublish = canPublishInstagram && !!offer.publishedAt;
+    const publishBtnLabel = isRepublish ? 'Republicar' : 'Publicar no Instagram';
+    const publishedAtInfo = offer.publishedAt
+      ? `<span class="offer-published-at">Publicado em ${new Date(offer.publishedAt).toLocaleString('pt-BR')}</span>`
+      : '';
+    const publishBtn = canPublishInstagram
+      ? `<button class="btn btn-ghost btn-sm" onclick="handlePublish('${offer.id}')">${publishBtnLabel}</button>`
+      : '';
+
     return `
       <article class="offer-card" data-id="${offer.id}">
         <input type="checkbox" class="offer-select" id="select-${offer.id}" data-id="${offer.id}" aria-label="Selecionar oferta" />
@@ -239,6 +268,7 @@ function renderOffers(offers) {
           <div class="offer-card-header">
             <span class="offer-card-title">${escHtml(offer.title)}</span>
             <span class="badge badge-${offer.status.toLowerCase()}">${statusLabel(offer.status)}</span>
+            ${publishTargetBadge(offer.publishTarget ?? 'APP_ONLY')}
           </div>
           <div class="offer-card-prices">
             <span class="price-discounted">${formatBRL(offer.discountedPrice)}</span>
@@ -253,10 +283,11 @@ function renderOffers(offers) {
             <span class="offer-card-clicks${state.orderByClicks ? ' clicks-highlight' : ''}">👆 ${offer.clicks ?? 0} cliques</span>
           </div>
           ${offer.description ? `<p style="font-size:.8rem;color:var(--color-text-muted);line-height:1.4">${escHtml(offer.description)}</p>` : ''}
+          ${publishedAtInfo}
         </div>
         <div class="offer-card-actions">
           <button class="btn btn-ghost btn-sm" onclick="handleEdit('${offer.id}')">Editar</button>
-          <button class="btn btn-ghost btn-sm" onclick="handlePublish('${offer.id}', '${escHtml(offer.title)}')">Publicar</button>
+          ${publishBtn}
           <button class="btn btn-ghost btn-sm" onclick="handleDelete('${offer.id}', '${escHtml(offer.title)}')">Excluir</button>
           <a class="btn btn-ghost btn-sm" href="${escHtml(offer.link)}" target="_blank" rel="noopener">Ver oferta</a>
         </div>
@@ -304,12 +335,38 @@ async function loadAnalytics() {
   analyticsTable.hidden = true;
 
   try {
-    const result = await apiFetch('/offers/analytics');
+    const [result, appOnlyRes, instagramRes, bothRes] = await Promise.all([
+      apiFetch('/offers/analytics'),
+      apiFetch('/offers/analytics?publishTarget=APP_ONLY'),
+      apiFetch('/offers/analytics?publishTarget=INSTAGRAM'),
+      apiFetch('/offers/analytics?publishTarget=BOTH'),
+    ]);
+
     if (!result) return;
 
     // Atualizar card de cliques totais com dado autoritativo da API
     metricClicks.textContent = Number(result.totalClicks ?? 0);
     metricTotal.textContent  = Number(result.totalOffers ?? 0);
+
+    // Mobile analytics: APP_ONLY + BOTH
+    const mobileClicks  = Number(appOnlyRes?.totalClicks ?? 0) + Number(bothRes?.totalClicks ?? 0);
+    const mobileOffers  = Number(appOnlyRes?.totalOffers ?? 0) + Number(bothRes?.totalOffers ?? 0);
+    const mobileTopList = [...(appOnlyRes?.topOffers ?? []), ...(bothRes?.topOffers ?? [])]
+      .sort((a, b) => b.clicks - a.clicks);
+
+    $('analytics-mobile-clicks').textContent = mobileClicks;
+    $('analytics-mobile-offers').textContent = mobileOffers;
+    $('analytics-mobile-top').textContent    = mobileTopList[0]?.title ?? '—';
+
+    // Social analytics: INSTAGRAM + BOTH
+    const socialClicks  = Number(instagramRes?.totalClicks ?? 0) + Number(bothRes?.totalClicks ?? 0);
+    const socialOffers  = Number(instagramRes?.totalOffers ?? 0) + Number(bothRes?.totalOffers ?? 0);
+    const socialTopList = [...(instagramRes?.topOffers ?? []), ...(bothRes?.topOffers ?? [])]
+      .sort((a, b) => b.clicks - a.clicks);
+
+    $('analytics-social-clicks').textContent = socialClicks;
+    $('analytics-social-offers').textContent = socialOffers;
+    $('analytics-social-top').textContent    = socialTopList[0]?.title ?? '—';
 
     // Renderizar tabela por loja
     const storeNames = { AMAZON: 'Amazon', MERCADO_LIVRE: 'Mercado Livre', MAGALU: 'Magazine Luiza', SHOPEE: 'Shopee', OTHER: 'Outra' };
@@ -385,42 +442,54 @@ filterOrder.addEventListener('change', () => {
   loadOffers();
 });
 
-filterClear.addEventListener('click', () => {
-  filterSearch.value    = '';
-  filterStore.value     = '';
-  filterStatus.value    = '';
-  filterCategory.value  = '';
-  filterOrder.value     = '';
-  state.search        = '';
-  state.store         = '';
-  state.status        = '';
-  state.category      = '';
-  state.orderByClicks = '';
+filterPublishTarget.addEventListener('change', () => {
+  state.publishTarget = filterPublishTarget.value;
   state.page          = 1;
   loadOffers();
 });
 
-// ── Create form ───────────────────────────────────────────
-
-formToggle.addEventListener('click', () => {
-  const expanded = formToggle.getAttribute('aria-expanded') === 'true';
-  formToggle.setAttribute('aria-expanded', String(!expanded));
-  createForm.hidden = expanded;
+filterClear.addEventListener('click', () => {
+  filterSearch.value         = '';
+  filterStore.value          = '';
+  filterStatus.value         = '';
+  filterCategory.value       = '';
+  filterOrder.value          = '';
+  filterPublishTarget.value  = '';
+  state.search         = '';
+  state.store          = '';
+  state.status         = '';
+  state.category       = '';
+  state.orderByClicks  = '';
+  state.publishTarget  = '';
+  state.page           = 1;
+  loadOffers();
 });
 
-cancelBtn.addEventListener('click', () => {
-  createForm.hidden = true;
-  formToggle.setAttribute('aria-expanded', 'false');
-  offerForm.reset();
-  clearFeedback(formFeedback);
-});
+// ── Create offer (reutilizável) ───────────────────────────
 
-offerForm.addEventListener('submit', async e => {
-  e.preventDefault();
-  clearFeedback(formFeedback);
-  submitBtn.disabled = true;
+async function createOffer(offerData, { form, modal, feedbackEl, submitEl }) {
+  clearFeedback(feedbackEl);
+  submitEl.disabled = true;
 
-  const fd = new FormData(offerForm);
+  try {
+    await apiFetch('/offers', { method: 'POST', body: JSON.stringify(offerData) });
+    setFeedback(feedbackEl, 'Oferta criada com sucesso!', 'success');
+    form.reset();
+    setTimeout(() => {
+      modal.hidden = true;
+      clearFeedback(feedbackEl);
+    }, 800);
+    state.page = 1;
+    loadOffers();
+    loadAnalytics();
+  } catch (err) {
+    setFeedback(feedbackEl, 'Erro: ' + err.message, 'error');
+  } finally {
+    submitEl.disabled = false;
+  }
+}
+
+function buildOfferBody(fd, defaultPublishTarget) {
   const body = {
     title:           fd.get('title'),
     originalPrice:   parseFloat(fd.get('originalPrice')),
@@ -429,26 +498,51 @@ offerForm.addEventListener('submit', async e => {
     store:           fd.get('store'),
     status:          fd.get('status'),
     category:        fd.get('category') || 'OTHER',
+    publishTarget:   fd.get('publishTarget') || defaultPublishTarget,
   };
-
   const imageUrl    = fd.get('imageUrl')?.trim();
   const description = fd.get('description')?.trim();
   if (imageUrl)    body.imageUrl    = imageUrl;
   if (description) body.description = description;
+  return body;
+}
 
-  try {
-    await apiFetch('/offers', { method: 'POST', body: JSON.stringify(body) });
-    setFeedback(formFeedback, 'Oferta criada com sucesso!', 'success');
-    offerForm.reset();
-    createForm.hidden = true;
-    formToggle.setAttribute('aria-expanded', 'false');
-    state.page = 1;
-    loadOffers();
-  } catch (err) {
-    setFeedback(formFeedback, 'Erro: ' + err.message, 'error');
-  } finally {
-    submitBtn.disabled = false;
-  }
+// ── Modal App ─────────────────────────────────────────────
+
+function closeModalApp() {
+  modalApp.hidden = true;
+  formApp.reset();
+  clearFeedback(formAppFeedback);
+}
+
+btnAppCreate.addEventListener('click', () => { modalApp.hidden = false; });
+$('modal-app-close').addEventListener('click', closeModalApp);
+$('form-app-cancel').addEventListener('click', closeModalApp);
+modalApp.addEventListener('click', e => { if (e.target === modalApp) closeModalApp(); });
+
+formApp.addEventListener('submit', async e => {
+  e.preventDefault();
+  const body = buildOfferBody(new FormData(formApp), 'APP_ONLY');
+  await createOffer(body, { form: formApp, modal: modalApp, feedbackEl: formAppFeedback, submitEl: formAppSubmit });
+});
+
+// ── Modal Social ──────────────────────────────────────────
+
+function closeModalSocial() {
+  modalSocial.hidden = true;
+  formSocial.reset();
+  clearFeedback(formSocialFeedback);
+}
+
+btnSocialCreate.addEventListener('click', () => { modalSocial.hidden = false; });
+$('modal-social-close').addEventListener('click', closeModalSocial);
+$('form-social-cancel').addEventListener('click', closeModalSocial);
+modalSocial.addEventListener('click', e => { if (e.target === modalSocial) closeModalSocial(); });
+
+formSocial.addEventListener('submit', async e => {
+  e.preventDefault();
+  const body = buildOfferBody(new FormData(formSocial), 'INSTAGRAM');
+  await createOffer(body, { form: formSocial, modal: modalSocial, feedbackEl: formSocialFeedback, submitEl: formSocialSubmit });
 });
 
 // ── Delete ────────────────────────────────────────────────
@@ -471,21 +565,43 @@ window.handleDelete = function(id, title) {
 
 // ── Publish ───────────────────────────────────────────────
 
-window.handlePublish = function(id, title) {
-  openConfirm({
-    title:       'Publicar oferta',
-    message:     `Publicar "${title}" no Instagram via Make.com?`,
-    dangerLabel: 'Publicar',
-    onOk: async () => {
-      try {
-        await apiFetch(`/offers/${id}/publish`, { method: 'POST' });
-        setFeedback(listFeedback, 'Oferta publicada com sucesso!', 'success');
-        setTimeout(() => clearFeedback(listFeedback), 4000);
-      } catch (err) {
-        setFeedback(listFeedback, 'Erro ao publicar: ' + err.message, 'error');
+window.handlePublish = function(id) {
+  const offer = state.offers.find(o => o.id === id);
+  if (!offer) return;
+
+  const isRepublish = !!offer.publishedAt;
+
+  const doPublish = async () => {
+    try {
+      await apiFetch(`/offers/${id}/publish`, { method: 'POST' });
+      const updated = await apiFetch(`/offers/${id}/mark-published`, { method: 'PATCH' });
+      if (updated) {
+        const idx = state.offers.findIndex(o => o.id === id);
+        if (idx !== -1) state.offers[idx] = updated;
+        renderOffers(state.offers);
       }
-    },
-  });
+      setFeedback(listFeedback, 'Oferta publicada com sucesso!', 'success');
+      setTimeout(() => clearFeedback(listFeedback), 4000);
+    } catch (err) {
+      setFeedback(listFeedback, 'Erro ao publicar: ' + err.message, 'error');
+    }
+  };
+
+  if (isRepublish) {
+    openConfirm({
+      title:       'Republicar oferta',
+      message:     `"${offer.title}" já foi publicada em ${new Date(offer.publishedAt).toLocaleString('pt-BR')}. Deseja publicar novamente?`,
+      dangerLabel: 'Republicar',
+      onOk:        doPublish,
+    });
+  } else {
+    openConfirm({
+      title:       'Publicar oferta',
+      message:     `Publicar "${offer.title}" no Instagram via Make.com?`,
+      dangerLabel: 'Publicar',
+      onOk:        doPublish,
+    });
+  }
 };
 
 // ── Edit ──────────────────────────────────────────────────
@@ -501,6 +617,7 @@ window.handleEdit = function(id) {
   $('edit-store').value           = offer.store ?? '';
   $('edit-status').value          = offer.status ?? '';
   $('edit-category').value        = offer.category ?? 'OTHER';
+  $('edit-publishTarget').value   = offer.publishTarget ?? 'APP_ONLY';
   $('edit-description').value     = offer.description ?? '';
   clearFeedback(editFeedback);
   editModal.hidden = false;
@@ -525,6 +642,7 @@ editForm.addEventListener('submit', async e => {
   const store           = $('edit-store').value;
   const status          = $('edit-status').value;
   const category        = $('edit-category').value;
+  const publishTarget   = $('edit-publishTarget').value;
   const description     = $('edit-description').value.trim();
 
   if (title)             body.title           = title;
@@ -533,6 +651,7 @@ editForm.addEventListener('submit', async e => {
   if (store)             body.store           = store;
   if (status)            body.status          = status;
   if (category)          body.category        = category;
+  if (publishTarget)     body.publishTarget   = publishTarget;
   if (description)       body.description     = description;
 
   try {
@@ -732,6 +851,28 @@ $('cleanup-btn').addEventListener('click', () => {
   });
 });
 
+// ── Rollback import ───────────────────────────────────────
+
+$('btn-rollback').addEventListener('click', () => {
+  openConfirm({
+    title:       'Desfazer importação',
+    message:     'Remover todas as ofertas da última importação em lote? Esta ação é irreversível.',
+    dangerLabel: 'Desfazer',
+    onOk: async () => {
+      try {
+        const result = await apiFetch('/offers/import/rollback', { method: 'POST' });
+        const msg = result.batchId
+          ? `${result.deleted} oferta${result.deleted !== 1 ? 's' : ''} removida${result.deleted !== 1 ? 's' : ''} (batch: ${result.batchId.slice(0, 8)}…)`
+          : 'Nenhuma importação em lote encontrada.';
+        setFeedback(importFeedback, msg, result.deleted > 0 ? 'success' : '');
+        if (result.deleted > 0) { loadOffers(); loadAnalytics(); }
+      } catch (err) {
+        setFeedback(importFeedback, 'Erro ao desfazer: ' + err.message, 'error');
+      }
+    },
+  });
+});
+
 // ── Logout ────────────────────────────────────────────────
 
 logoutBtn.addEventListener('click', () => logout());
@@ -740,8 +881,10 @@ logoutBtn.addEventListener('click', () => logout());
 
 // Garantir que os modais começam ocultos, independente do HTML/CSS.
 // O atributo [hidden] pode ser sobrescrito por display: flex do CSS.
-confirmModal.hidden = true;
-editModal.hidden    = true;
+confirmModal.hidden  = true;
+editModal.hidden     = true;
+modalApp.hidden      = true;
+modalSocial.hidden   = true;
 
 loadOffers();
 loadAnalytics();

@@ -3,6 +3,7 @@ import { Type } from 'class-transformer';
 import { OfferStore } from '../../domain/offer-store.enum';
 import { OfferStatus } from '../../domain/offer-status.enum';
 import { OfferCategory } from '../../domain/offer-category.enum';
+import { PublishTarget } from '../../domain/offer-publish-target.enum';
 
 export class ListOffersDto {
   @IsOptional()
@@ -38,4 +39,12 @@ export class ListOffersDto {
   @IsOptional()
   @IsIn(['asc', 'desc'])
   orderByClicks?: 'asc' | 'desc';
+
+  @IsOptional()
+  @IsEnum(PublishTarget)
+  publishTarget?: PublishTarget;
+
+  @IsOptional()
+  @IsIn(['app'])
+  origin?: 'app';
 }
