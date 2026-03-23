@@ -572,6 +572,107 @@ formSocial.addEventListener('submit', async e => {
   await createOffer(body, { form: formSocial, modal: modalSocial, feedbackEl: formSocialFeedback, submitEl: formSocialSubmit });
 });
 
+// ── Instagram Preview ──────────────────────────────────────
+
+const STORE_LABELS = {
+  AMAZON: 'Amazon', MERCADO_LIVRE: 'Mercado Livre',
+  MAGALU: 'Magazine Luiza', SHOPEE: 'Shopee', OTHER: 'Outra',
+};
+
+function formatBRL(val) {
+  const n = parseFloat(val);
+  if (isNaN(n)) return null;
+  return n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function buildPreviewText({ title, originalPrice, discountedPrice, store, couponCode }) {
+  const orig = formatBRL(originalPrice);
+  const disc = formatBRL(discountedPrice);
+  const origN = parseFloat(originalPrice);
+  const discN = parseFloat(discountedPrice);
+  const storeLabel = STORE_LABELS[store] || store || '—';
+
+  let text = `🚨 OFERTA DETECTADA!\n${title || '—'}\n`;
+  if (orig && disc && origN > discN) {
+    text += `\n❌ De: R$ ${orig}`;
+  }
+  if (disc) {
+    text += `\n✅ Por: R$ ${disc}`;
+  }
+  if (couponCode && couponCode.trim()) {
+    text += `\n🎟️ Cupom: ${couponCode.trim()}`;
+  }
+  text += `\n\n🛒 Loja: ${storeLabel}`;
+  text += `\n🔗 Link nos Stories e no Destaque!`;
+  text += `\n\n#ofertas #promocao #achadinhos #ofertasdozeh #desconto`;
+  return text;
+}
+
+function generateSocialPreview() {
+  const text = buildPreviewText({
+    title:          $('social-title').value,
+    originalPrice:  $('social-originalPrice').value,
+    discountedPrice:$('social-discountedPrice').value,
+    store:          $('social-store').value,
+    couponCode:     $('social-couponCode').value,
+  });
+  $('social-insta-preview').textContent = text;
+}
+
+function generateEditPreview() {
+  const pt = $('edit-publishTarget').value;
+  const section = $('edit-insta-preview-section');
+  if (pt === 'INSTAGRAM' || pt === 'BOTH') {
+    section.hidden = false;
+    const text = buildPreviewText({
+      title:          $('edit-title').value,
+      originalPrice:  $('edit-originalPrice').value,
+      discountedPrice:$('edit-discountedPrice').value,
+      store:          $('edit-store').value,
+      couponCode:     $('edit-couponCode').value,
+    });
+    $('edit-insta-preview').textContent = text;
+  } else {
+    section.hidden = true;
+  }
+}
+
+// Listeners — modal social
+['social-title', 'social-originalPrice', 'social-discountedPrice', 'social-couponCode']
+  .forEach(id => $(id).addEventListener('input', generateSocialPreview));
+$('social-store').addEventListener('change', generateSocialPreview);
+
+btnSocialCreate.addEventListener('click', generateSocialPreview);
+
+// Listeners — modal edição
+['edit-title', 'edit-originalPrice', 'edit-discountedPrice', 'edit-couponCode']
+  .forEach(id => $(id).addEventListener('input', generateEditPreview));
+['edit-store', 'edit-publishTarget']
+  .forEach(id => $(id).addEventListener('change', generateEditPreview));
+
+// Copiar legenda
+$('social-copy-caption').addEventListener('click', async () => {
+  const text = $('social-insta-preview').textContent;
+  if (!text.trim()) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    const btn = $('social-copy-caption');
+    btn.textContent = 'Copiado!';
+    setTimeout(() => { btn.textContent = 'Copiar Legenda'; }, 1500);
+  } catch { /* sem permissão de clipboard */ }
+});
+
+$('edit-copy-caption').addEventListener('click', async () => {
+  const text = $('edit-insta-preview').textContent;
+  if (!text.trim()) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    const btn = $('edit-copy-caption');
+    btn.textContent = 'Copiado!';
+    setTimeout(() => { btn.textContent = 'Copiar Legenda'; }, 1500);
+  } catch { /* sem permissão de clipboard */ }
+});
+
 // ── Duplicate ─────────────────────────────────────────────
 
 window.handleDuplicate = async function(id) {
@@ -664,6 +765,7 @@ window.handleEdit = function(id) {
     ? new Date(offer.expiresAt).toISOString().slice(0, 16)
     : '';
   clearFeedback(editFeedback);
+  generateEditPreview();
   editModal.hidden = false;
 };
 

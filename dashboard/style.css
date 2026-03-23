@@ -114,6 +114,43 @@ body {
   color: #9b2c2c;
 }
 
+.insta-preview-section {
+  margin: 1rem 0 0.5rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.insta-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  background: #f7f7f7;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.insta-preview-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #4a5568;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.insta-preview-box {
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  padding: 0.75rem;
+  background: #fafafa;
+  color: #1a202c;
+  min-height: 7rem;
+  margin: 0;
+}
+
 .badge-publish-app {
   background: #e2e8f0;
   color: #4a5568;

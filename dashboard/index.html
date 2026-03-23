@@ -229,6 +229,13 @@
             <input id="edit-expiresAt" name="expiresAt" type="datetime-local" />
           </div>
         </div>
+        <div id="edit-insta-preview-section" class="insta-preview-section" hidden>
+          <div class="insta-preview-header">
+            <span class="insta-preview-label">📸 Preview do Instagram</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="edit-copy-caption">Copiar Legenda</button>
+          </div>
+          <pre id="edit-insta-preview" class="insta-preview-box"></pre>
+        </div>
         <div class="form-actions">
           <button type="submit" class="btn btn-primary">Salvar</button>
           <button type="button" class="btn btn-ghost" id="edit-cancel">Cancelar</button>
@@ -412,6 +419,13 @@
             <label for="social-expiresAt">Expira em</label>
             <input id="social-expiresAt" name="expiresAt" type="datetime-local" />
           </div>
+        </div>
+        <div class="insta-preview-section">
+          <div class="insta-preview-header">
+            <span class="insta-preview-label">📸 Preview do Instagram</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="social-copy-caption">Copiar Legenda</button>
+          </div>
+          <pre id="social-insta-preview" class="insta-preview-box"></pre>
         </div>
         <div class="form-actions">
           <button type="submit" class="btn btn-instagram" id="form-social-submit">Criar para Social</button>
