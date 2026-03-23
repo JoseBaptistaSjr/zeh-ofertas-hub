@@ -299,6 +299,7 @@ function renderOffers(offers) {
         <div class="offer-card-actions">
           <button class="btn btn-ghost btn-sm" onclick="handleEdit('${offer.id}')">Editar</button>
           ${publishBtn}
+          <button class="btn btn-ghost btn-sm" onclick="handleDuplicate('${offer.id}')">Duplicar</button>
           <button class="btn btn-ghost btn-sm" onclick="handleDelete('${offer.id}', '${escHtml(offer.title)}')">Excluir</button>
           <a class="btn btn-ghost btn-sm" href="${escHtml(offer.link)}" target="_blank" rel="noopener">Ver oferta</a>
         </div>
@@ -559,6 +560,19 @@ formSocial.addEventListener('submit', async e => {
   const body = buildOfferBody(new FormData(formSocial), 'INSTAGRAM');
   await createOffer(body, { form: formSocial, modal: modalSocial, feedbackEl: formSocialFeedback, submitEl: formSocialSubmit });
 });
+
+// ── Duplicate ─────────────────────────────────────────────
+
+window.handleDuplicate = async function(id) {
+  try {
+    await apiFetch(`/offers/${id}/duplicate`, { method: 'POST' });
+    setFeedback(listFeedback, 'Oferta duplicada com sucesso! (status: Pendente)', 'success');
+    state.page = 1;
+    loadOffers();
+  } catch (err) {
+    setFeedback(listFeedback, 'Erro ao duplicar: ' + err.message, 'error');
+  }
+};
 
 // ── Delete ────────────────────────────────────────────────
 

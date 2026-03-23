@@ -16,6 +16,7 @@ import { BulkDeleteOffersUseCase } from '../application/use-cases/bulk-delete-of
 import { CleanupStaleOffersUseCase } from '../application/use-cases/cleanup-stale-offers.use-case';
 import { MarkOfferPublishedUseCase } from '../application/use-cases/mark-offer-published.use-case';
 import { RollbackImportUseCase, RollbackImportResult } from '../application/use-cases/rollback-import.use-case';
+import { DuplicateOfferUseCase } from '../application/use-cases/duplicate-offer.use-case';
 import type { Offer } from '../domain/offer.entity';
 import { OfferCategory } from '../domain/offer-category.enum';
 import { PublishTarget } from '../domain/offer-publish-target.enum';
@@ -42,6 +43,7 @@ export class OffersController {
     private readonly cleanupStaleOffersUseCase: CleanupStaleOffersUseCase,
     private readonly markOfferPublishedUseCase: MarkOfferPublishedUseCase,
     private readonly rollbackImportUseCase: RollbackImportUseCase,
+    private readonly duplicateOfferUseCase: DuplicateOfferUseCase,
   ) {}
 
   @Post()
@@ -97,6 +99,12 @@ export class OffersController {
   @HttpCode(HttpStatus.OK)
   async rollbackImport(): Promise<RollbackImportResult> {
     return this.rollbackImportUseCase.execute();
+  }
+
+  @Post(':id/duplicate')
+  @HttpCode(HttpStatus.CREATED)
+  async duplicate(@Param('id', ParseUUIDPipe) id: string): Promise<Offer> {
+    return this.duplicateOfferUseCase.execute(id);
   }
 
   @Public()
