@@ -17,6 +17,7 @@ import { CleanupStaleOffersUseCase } from '../application/use-cases/cleanup-stal
 import { MarkOfferPublishedUseCase } from '../application/use-cases/mark-offer-published.use-case';
 import { RollbackImportUseCase, RollbackImportResult } from '../application/use-cases/rollback-import.use-case';
 import { DuplicateOfferUseCase } from '../application/use-cases/duplicate-offer.use-case';
+import { GetImportBatchesUseCase } from '../application/use-cases/get-import-batches.use-case';
 import type { Offer } from '../domain/offer.entity';
 import { OfferCategory } from '../domain/offer-category.enum';
 import { PublishTarget } from '../domain/offer-publish-target.enum';
@@ -44,6 +45,7 @@ export class OffersController {
     private readonly markOfferPublishedUseCase: MarkOfferPublishedUseCase,
     private readonly rollbackImportUseCase: RollbackImportUseCase,
     private readonly duplicateOfferUseCase: DuplicateOfferUseCase,
+    private readonly getImportBatchesUseCase: GetImportBatchesUseCase,
   ) {}
 
   @Post()
@@ -57,6 +59,12 @@ export class OffersController {
   @HttpCode(HttpStatus.OK)
   async list(@Query() dto: ListOffersDto): Promise<ListOffersResult> {
     return this.listOffersUseCase.execute(dto);
+  }
+
+  @Get('batches')
+  @HttpCode(HttpStatus.OK)
+  async batches(): Promise<string[]> {
+    return this.getImportBatchesUseCase.execute();
   }
 
   @Get('analytics')

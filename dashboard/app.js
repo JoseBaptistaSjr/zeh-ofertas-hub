@@ -24,6 +24,7 @@ let state = {
   category: '',
   orderByClicks: '',
   publishTarget: '',
+  importBatch: '',
   offers: [],
 };
 
@@ -63,6 +64,7 @@ const filterStatus         = $('filter-status');
 const filterCategory       = $('filter-category');
 const filterOrder          = $('filter-order');
 const filterPublishTarget  = $('filter-publish-target');
+const filterBatch          = $('filter-batch');
 const filterClear          = $('filter-clear');
 
 const confirmModal  = $('confirm-modal');
@@ -217,6 +219,7 @@ async function loadOffers() {
   if (state.category)        params.set('category',        state.category);
   if (state.orderByClicks)   params.set('orderByClicks',   state.orderByClicks);
   if (state.publishTarget)   params.set('publishTarget',   state.publishTarget);
+  if (state.importBatch)     params.set('importBatch',     state.importBatch);
   if (state.search && state.search.length >= 3) params.set('search', state.search);
 
   try {
@@ -460,6 +463,12 @@ filterPublishTarget.addEventListener('change', () => {
   loadOffers();
 });
 
+filterBatch.addEventListener('change', () => {
+  state.importBatch = filterBatch.value;
+  state.page        = 1;
+  loadOffers();
+});
+
 filterClear.addEventListener('click', () => {
   filterSearch.value         = '';
   filterStore.value          = '';
@@ -467,12 +476,14 @@ filterClear.addEventListener('click', () => {
   filterCategory.value       = '';
   filterOrder.value          = '';
   filterPublishTarget.value  = '';
+  filterBatch.value          = '';
   state.search         = '';
   state.store          = '';
   state.status         = '';
   state.category       = '';
   state.orderByClicks  = '';
   state.publishTarget  = '';
+  state.importBatch    = '';
   state.page           = 1;
   loadOffers();
 });
@@ -923,5 +934,23 @@ editModal.hidden     = true;
 modalApp.hidden      = true;
 modalSocial.hidden   = true;
 
+async function loadBatches() {
+  try {
+    const batches = await apiFetch('/offers/batches');
+    if (!Array.isArray(batches)) return;
+
+    filterBatch.innerHTML = '<option value="">Todos os Lotes</option>';
+    batches.forEach(uuid => {
+      const opt = document.createElement('option');
+      opt.value       = uuid;
+      opt.textContent = `Lote ${uuid.slice(0, 8)}…`;
+      filterBatch.appendChild(opt);
+    });
+  } catch {
+    // silencia — filtro de lote é acessório
+  }
+}
+
 loadOffers();
 loadAnalytics();
+loadBatches();

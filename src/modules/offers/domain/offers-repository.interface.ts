@@ -15,6 +15,7 @@ export interface OfferFilters {
   origin?: 'app';
   search?: string;
   orderByClicks?: 'asc' | 'desc';
+  importBatch?: string;
 }
 
 export interface IOffersRepository {
@@ -28,4 +29,5 @@ export interface IOffersRepository {
   deleteStaleOffers(hoursWithoutClicks: number): Promise<{ deleted: number }>;
   findLastImportBatch(): Promise<string | null>;
   deleteByImportBatch(batchId: string): Promise<number>;
+  findDistinctBatches(): Promise<string[]>;
 }

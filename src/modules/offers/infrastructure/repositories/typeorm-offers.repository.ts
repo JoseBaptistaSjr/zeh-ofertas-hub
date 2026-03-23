@@ -42,6 +42,7 @@ export class TypeOrmOffersRepository implements IOffersRepository {
       ...(filters?.status && { status: filters.status }),
       ...(filters?.category && { category: filters.category }),
       ...(filters?.search && { title: ILike(`%${filters.search}%`) }),
+      ...(filters?.importBatch && { importBatch: filters.importBatch }),
       ...publishTargetFilter,
     };
 
@@ -90,6 +91,17 @@ export class TypeOrmOffersRepository implements IOffersRepository {
       .execute();
 
     return result.affected ?? 0;
+  }
+
+  async findDistinctBatches(): Promise<string[]> {
+    const rows = await this.dataSource.getRepository(OfferSchema)
+      .createQueryBuilder('offer')
+      .select('DISTINCT offer.importBatch', 'importBatch')
+      .where('offer.importBatch IS NOT NULL')
+      .orderBy('offer.importBatch', 'DESC')
+      .getRawMany<{ importBatch: string }>();
+
+    return rows.map(r => r.importBatch);
   }
 
   async getAnalytics(publishTarget?: PublishTarget): Promise<AnalyticsResult> {

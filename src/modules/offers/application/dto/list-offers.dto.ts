@@ -47,4 +47,8 @@ export class ListOffersDto {
   @IsOptional()
   @IsIn(['app'])
   origin?: 'app';
+
+  @IsOptional()
+  @IsString()
+  importBatch?: string;
 }
