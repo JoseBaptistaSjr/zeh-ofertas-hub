@@ -1,0 +1,53 @@
+exportVersion: 1
+
+databases:
+  - name: zeh-ofertas-db
+    plan: free
+    databaseName: zeh_ofertas
+    user: zeh
+
+services:
+  - type: web
+    name: zeh-ofertas-api
+    runtime: node
+    buildCommand: npm install && npm run build
+    startCommand: npm run start:prod
+    envVars:
+      - key: DB_HOST
+        fromDatabase:
+          name: zeh-ofertas-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: zeh-ofertas-db
+          property: port
+      - key: DB_USER
+        fromDatabase:
+          name: zeh-ofertas-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: zeh-ofertas-db
+          property: password
+      - key: DB_NAME
+        fromDatabase:
+          name: zeh-ofertas-db
+          property: database
+      - key: NODE_ENV
+        value: production
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: APP_URL
+        value: https://zeh-ofertas-api.onrender.com
+      - key: SHOPEE_APP_ID
+        value: your_shopee_app_id
+      - key: MAKE_WEBHOOK_URL
+        value: your_make_webhook_url
+      - key: JWT_SECRET
+        sync: false
+      - key: SHOPEE_SECRET
+        sync: false
+      - key: MAKE_WEBHOOK_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
