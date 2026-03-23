@@ -1,5 +1,3 @@
-exportVersion: 1
-
 databases:
   - name: zeh-ofertas-db
     plan: free
