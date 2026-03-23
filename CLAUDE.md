@@ -263,6 +263,19 @@ JWT_EXPIRES_IN=7d
 
 ---
 
+## Deploy e Infraestrutura
+
+A infraestrutura de produção é gerenciada via **Blueprint do Render.com** (`render.yaml` na raiz do projeto).
+
+> **Regra obrigatória — Migrations em produção:**
+>
+> - Scripts de `buildCommand` e `startCommand` **nunca** devem incluir execução automática de migrations (ex: `typeorm migration:run`, `prisma migrate deploy`).
+> - Migrations são aplicadas **manualmente** pelo desenvolvedor diretamente no banco de produção após cada deploy.
+> - Motivo: evitar corrupção de dados ou rollback indesejado caso o processo de migração falhe durante o deploy automatizado.
+> - O assistente **deve recusar** qualquer sugestão de adicionar migration commands ao pipeline de CI/CD ou aos scripts do `render.yaml`.
+
+---
+
 ## Decisões Arquiteturais (ADRs)
 
 > Registre aqui as decisões técnicas relevantes no formato `[YYYY-MM] Decisão — motivo`.
