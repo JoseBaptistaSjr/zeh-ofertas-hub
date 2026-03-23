@@ -1,0 +1,36 @@
+import { EntitySchema } from 'typeorm';
+import { User } from '../../domain/user.entity';
+
+export const UserSchema = new EntitySchema<User>({
+  name: 'User',
+  tableName: 'users',
+  target: User,
+  columns: {
+    id: {
+      type: 'uuid',
+      primary: true,
+      generated: 'uuid',
+    },
+    email: {
+      type: 'varchar',
+      length: 255,
+      nullable: false,
+      unique: true,
+    },
+    password: {
+      type: 'varchar',
+      length: 255,
+      nullable: false,
+    },
+    createdAt: {
+      type: 'timestamp with time zone',
+      name: 'created_at',
+      createDate: true,
+    },
+    updatedAt: {
+      type: 'timestamp with time zone',
+      name: 'updated_at',
+      updateDate: true,
+    },
+  },
+});
