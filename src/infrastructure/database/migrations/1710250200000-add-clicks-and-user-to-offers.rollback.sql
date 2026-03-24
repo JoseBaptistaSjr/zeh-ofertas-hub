@@ -1,0 +1,3 @@
+ALTER TABLE offers
+  DROP COLUMN IF EXISTS user_id,
+  DROP COLUMN IF EXISTS clicks;
