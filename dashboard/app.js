@@ -2,7 +2,7 @@
    Zeh Ofertas Dashboard — Vanilla JS
    ========================================================= */
 
-const API = 'http://localhost:3000';
+const API = API_BASE_URL;
 
 // ── Auth guard ────────────────────────────────────────────
 // Redirecionar para login se não houver token.

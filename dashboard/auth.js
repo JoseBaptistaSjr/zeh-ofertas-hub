@@ -2,7 +2,7 @@
    Zeh Ofertas — Auth (login page)
    ========================================================= */
 
-const API = 'http://localhost:3000';
+const API = API_BASE_URL;
 
 // Redirecionar imediatamente se já autenticado
 if (localStorage.getItem('token')) {
