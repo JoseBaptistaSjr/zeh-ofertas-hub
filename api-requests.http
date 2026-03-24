@@ -1,0 +1,226 @@
+### Zeh Ofertas Hub — API Requests
+### VS Code REST Client (extensão humao.rest-client)
+### Base URL: http://localhost:3000
+
+@baseUrl = http://localhost:3000
+@token = {{login.response.body.accessToken}}
+
+# ===========================================================
+# AUTH
+# ===========================================================
+
+### Login (pública) — retorna accessToken
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@zeh.com",
+  "password": "admin123"
+}
+
+# ===========================================================
+# OFFERS — Rotas públicas (sem JWT)
+# ===========================================================
+
+### Listar ofertas (pública) — paginação e filtros opcionais
+GET {{baseUrl}}/offers?page=1&limit=20
+Accept: application/json
+
+###
+### Listar com todos os filtros disponíveis
+GET {{baseUrl}}/offers?page=1&limit=20&store=AMAZON&status=ACTIVE&category=TECH&search=macbook&orderByClicks=desc&publishTarget=BOTH&origin=app
+Accept: application/json
+
+###
+### Buscar oferta por ID (pública)
+GET {{baseUrl}}/offers/00000000-0000-0000-0000-000000000001
+Accept: application/json
+
+###
+### Rastrear clique e redirecionar (pública, @Redirect)
+GET {{baseUrl}}/offers/00000000-0000-0000-0000-000000000001/track
+
+# ===========================================================
+# OFFERS — Rotas privadas (requerem JWT)
+# ===========================================================
+
+### Criar oferta (publishTarget padrão: APP_ONLY)
+POST {{baseUrl}}/offers
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "title": "MacBook Air M2 13\" 8GB 256GB",
+  "discountedPrice": 7499.00,
+  "originalPrice": 9999.00,
+  "link": "https://www.amazon.com.br/dp/EXEMPLO",
+  "imageUrl": "https://m.media-amazon.com/images/I/exemplo.jpg",
+  "store": "AMAZON",
+  "status": "ACTIVE",
+  "category": "TECH",
+  "publishTarget": "APP_ONLY",
+  "couponCode": "PROMO10",
+  "expiresAt": "2026-12-31T23:59:59.000Z"
+}
+
+###
+### Criar oferta para Instagram
+POST {{baseUrl}}/offers
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "title": "Fone Sony WH-1000XM5 Noise Cancelling",
+  "discountedPrice": 1299.00,
+  "originalPrice": 1899.00,
+  "link": "https://www.amazon.com.br/dp/EXEMPLO2",
+  "imageUrl": "https://m.media-amazon.com/images/I/exemplo2.jpg",
+  "store": "AMAZON",
+  "status": "ACTIVE",
+  "publishTarget": "BOTH"
+}
+
+###
+### Atualizar oferta (204 No Content)
+PATCH {{baseUrl}}/offers/00000000-0000-0000-0000-000000000001
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "title": "MacBook Air M2 13\" — Novo Preço",
+  "discountedPrice": 6999.00,
+  "status": "ACTIVE"
+}
+
+###
+### Deletar oferta (204 No Content)
+DELETE {{baseUrl}}/offers/00000000-0000-0000-0000-000000000001
+Authorization: Bearer {{token}}
+
+###
+### Publicar oferta via webhook Make/Instagram (204 No Content)
+POST {{baseUrl}}/offers/00000000-0000-0000-0000-000000000001/publish
+Authorization: Bearer {{token}}
+
+###
+### Registrar publicação no Instagram (atualiza publishedAt)
+PATCH {{baseUrl}}/offers/00000000-0000-0000-0000-000000000001/mark-published
+Authorization: Bearer {{token}}
+
+###
+### Duplicar oferta (201 Created)
+POST {{baseUrl}}/offers/00000000-0000-0000-0000-000000000001/duplicate
+Authorization: Bearer {{token}}
+
+###
+### Categorizar oferta via Gemini
+POST {{baseUrl}}/offers/00000000-0000-0000-0000-000000000001/categorize
+Authorization: Bearer {{token}}
+
+###
+### Analytics gerais
+GET {{baseUrl}}/offers/analytics
+Authorization: Bearer {{token}}
+Accept: application/json
+
+###
+### Analytics filtrado por publishTarget
+GET {{baseUrl}}/offers/analytics?publishTarget=INSTAGRAM
+Authorization: Bearer {{token}}
+Accept: application/json
+
+###
+### Listar lotes de importação (UUIDs)
+GET {{baseUrl}}/offers/batches
+Authorization: Bearer {{token}}
+Accept: application/json
+
+###
+### Bulk delete — excluir múltiplas ofertas
+POST {{baseUrl}}/offers/bulk-delete
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "ids": [
+    "00000000-0000-0000-0000-000000000001",
+    "00000000-0000-0000-0000-000000000002"
+  ]
+}
+
+###
+### Limpeza de ofertas sem cliques (padrão: 72h)
+POST {{baseUrl}}/offers/cleanup
+Authorization: Bearer {{token}}
+
+###
+### Limpeza com janela customizada
+POST {{baseUrl}}/offers/cleanup?hours=48
+Authorization: Bearer {{token}}
+
+###
+### Desfazer última importação em lote
+POST {{baseUrl}}/offers/import/rollback
+Authorization: Bearer {{token}}
+
+###
+### Importar CSV genérico (multipart, campo "file")
+# Substitua o caminho pelo arquivo local desejado
+POST {{baseUrl}}/offers/import/csv
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=----Boundary
+
+------Boundary
+Content-Disposition: form-data; name="file"; filename="ofertas.csv"
+Content-Type: text/csv
+
+< ./ofertas.csv
+------Boundary--
+
+###
+### Importar CSV nativo Shopee Afiliados (multipart, campo "file")
+# Header esperado: Item Id,Item Name,Price,Sales,Shop Name,Commission Rate,Commission,Product Link,Offer Link
+POST {{baseUrl}}/offers/import/shopee-csv
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=----Boundary
+
+------Boundary
+Content-Disposition: form-data; name="file"; filename="shopee-export.csv"
+Content-Type: text/csv
+
+< ./shopee-export.csv
+------Boundary--
+
+# ===========================================================
+# SHOPEE — Integração Affiliate API (privadas)
+# ===========================================================
+
+### Sync via shopeeOfferV2 (gera short links, preços = 0)
+POST {{baseUrl}}/shopee/sync
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "keyword": "fone de ouvido",
+  "limit": 20
+}
+
+###
+### Sync via productOfferV2 (preços reais em centavos)
+POST {{baseUrl}}/shopee/sync-products
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "keyword": "smartwatch",
+  "limit": 10
+}
+
+# ===========================================================
+# HEALTH (pública)
+# ===========================================================
+
+### Healthcheck
+GET {{baseUrl}}/health
+Accept: application/json
