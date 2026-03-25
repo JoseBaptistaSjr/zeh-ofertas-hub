@@ -6,11 +6,43 @@ import * as crypto from 'crypto';
 import { CreateOfferUseCase } from '../../offers/application/use-cases/create-offer.use-case';
 import { OfferStore } from '../../offers/domain/offer-store.enum';
 import { OfferStatus } from '../../offers/domain/offer-status.enum';
+import { SearchShopeeDto, } from './dto/search-shopee.dto';
 
 export interface SyncResult {
   imported: number;
   failed: number;
   errors: string[];
+}
+
+export interface SearchProductNode {
+  itemId: string;
+  productName: string;
+  productLink: string;
+  offerLink: string;
+  imageUrl: string;
+  priceMin: number;
+  priceMax: number;
+  priceDiscountRate: number;
+  sales: number;
+  ratingStar: number;
+  commissionRate: number;
+  sellerCommissionRate: number;
+  shopeeCommissionRate: number;
+  commission: number;
+  shopId: string;
+  shopName: string;
+  shopType: number;
+  periodStartTime: number;
+  periodEndTime: number;
+}
+
+export interface SearchProductsResult {
+  data: SearchProductNode[];
+  pageInfo: {
+    page: number;
+    limit: number;
+    hasNextPage: boolean;
+  };
 }
 
 @Injectable()
@@ -42,6 +74,15 @@ export class ShopeeService {
 
   private async delay(ms: number): Promise<void> {
     return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  private throwIfGraphQLErrors(responseData: any, context: string): void {
+    if (responseData?.errors?.length > 0) {
+      const first = responseData.errors[0];
+      const code    = first?.extensions?.code ?? first?.code ?? 'UNKNOWN';
+      const message = first?.message ?? 'GraphQL error';
+      throw new Error(`Shopee API Error [${code}] (${context}): ${message}`);
+    }
   }
 
   async syncOffers(keyword?: string, limit = 10): Promise<SyncResult> {
@@ -81,6 +122,7 @@ export class ShopeeService {
         this.httpService.post(this.apiUrl, { query, variables }, { headers }),
       );
 
+      this.throwIfGraphQLErrors(response.data, 'syncOffers');
       const nodes = response.data?.data?.shopeeOfferV2?.nodes ?? [];
 
       for (const node of nodes) {
@@ -183,6 +225,7 @@ export class ShopeeService {
         this.httpService.post(this.apiUrl, { query, variables }, { headers }),
       );
 
+      this.throwIfGraphQLErrors(response.data, 'syncProducts');
       const nodes = response.data?.data?.productOfferV2?.nodes ?? [];
 
       for (const node of nodes) {
@@ -217,5 +260,53 @@ export class ShopeeService {
     }
 
     return { imported, failed, errors };
+  }
+
+  async searchProducts(dto: SearchShopeeDto): Promise<SearchProductsResult> {
+    const keyword  = dto.keyword ?? '';
+    const limit    = dto.limit ?? 20;
+    const page     = dto.page ?? 1;
+    const sortType = dto.sortType ?? 1;
+
+    const query = `
+      query productOfferV2($input: ProductOfferV2Input!) {
+        productOfferV2(input: $input) {
+          nodes {
+            itemId itemName productLink offerLink imageUrl
+            priceMin priceMax priceDiscountRate sales ratingStar
+            commissionRate sellerCommissionRate shopeeCommissionRate commission
+            shopId shopName shopType
+            periodStartTime periodEndTime
+          }
+          pageInfo { page limit hasNextPage }
+        }
+      }
+    `;
+
+    const variables = {
+      input: { keyword, sortType, page, limit },
+    };
+
+    const payload = JSON.stringify({ query, variables });
+    const headers = this.buildAuth(payload);
+
+    const response = await firstValueFrom(
+      this.httpService.post(this.apiUrl, { query, variables }, { headers }),
+    );
+
+    this.throwIfGraphQLErrors(response.data, 'searchProducts');
+
+    const result = response.data?.data?.productOfferV2;
+
+    // Normaliza itemName → productName para manter contrato da interface
+    const nodes = (result?.nodes ?? []).map((n: any) => ({
+      ...n,
+      productName: n.itemName ?? n.productName ?? '',
+    }));
+
+    return {
+      data:     nodes,
+      pageInfo: result?.pageInfo ?? { page, limit, hasNextPage: false },
+    };
   }
 }

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Garimpo Shopee — Zeh Ofertas</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-title">
+        <a href="index.html" class="btn btn-ghost btn-sm">← Dashboard</a>
+        <h1>🔍 Garimpo Shopee</h1>
+      </div>
+      <button id="logout-btn" class="btn btn-ghost btn-sm">Sair</button>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <!-- Busca -->
+    <form id="search-form" class="garimpo-search" novalidate>
+      <div class="form-group">
+        <label for="search-keyword">Palavra-chave</label>
+        <input id="search-keyword" type="text" placeholder="Ex: fone bluetooth" required />
+      </div>
+      <div class="form-group">
+        <label for="search-sort">Ordenar por</label>
+        <select id="search-sort">
+          <option value="1" selected>Popular</option>
+          <option value="2">Maior comissão</option>
+          <option value="3">Menor preço</option>
+          <option value="4">Maior preço</option>
+          <option value="5">Mais vendidos</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="search-limit">Limite</label>
+        <input id="search-limit" type="number" value="20" min="1" max="50" style="width:80px" />
+      </div>
+      <button type="submit" id="search-btn" class="btn btn-primary">🔍 Buscar na Shopee</button>
+    </form>
+
+    <!-- Spinner -->
+    <div id="spinner" class="spinner" hidden aria-label="Carregando…">
+      <div class="spinner-ring"></div>
+    </div>
+
+    <!-- Feedback -->
+    <p id="search-feedback" class="feedback" aria-live="polite"></p>
+
+    <!-- Resumo e seleção global -->
+    <div id="result-summary" class="garimpo-result-summary" hidden>
+      <span id="result-count"></span>
+      <label>
+        <input type="checkbox" id="select-all" />
+        Selecionar todos
+      </label>
+    </div>
+
+    <!-- Grid de resultados -->
+    <div id="garimpo-grid" class="garimpo-grid"></div>
+
+    <!-- Paginação -->
+    <div id="pagination" class="pagination" hidden>
+      <button id="page-prev" class="btn btn-ghost" disabled>← Anterior</button>
+      <span id="page-info" class="page-info"></span>
+      <button id="page-next" class="btn btn-ghost">Próxima →</button>
+    </div>
+
+  </main>
+
+  <!-- Barra de ações em massa -->
+  <div id="bulk-bar" class="garimpo-bulk-bar" hidden>
+    <span id="bulk-count"></span>
+    <button id="bulk-import-btn" class="btn btn-primary btn-sm">Importar selecionados</button>
+    <button id="bulk-cancel-btn" class="btn btn-ghost btn-sm" style="color:#fff;border-color:rgba(255,255,255,.4)">Cancelar</button>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="garimpo.js"></script>
+</body>
+</html>
