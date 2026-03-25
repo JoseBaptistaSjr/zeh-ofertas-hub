@@ -20,7 +20,8 @@
       "Bash(echo \"Exit code: $?\")",
       "Bash(echo \"Errors: $?\")",
       "Bash(find src:*)",
-      "Read(//tmp/**)"
+      "Read(//tmp/**)",
+      "Bash(node -e \"require\\(''''@faker-js/faker''''\\)\")"
     ]
   }
 }
