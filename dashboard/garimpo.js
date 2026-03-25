@@ -31,6 +31,9 @@ const bulkCount     = $('bulk-count');
 const bulkImportBtn = $('bulk-import-btn');
 const bulkCancelBtn = $('bulk-cancel-btn');
 const logoutBtn     = $('logout-btn');
+const csvFile       = $('csv-file');
+const csvReadBtn    = $('csv-read-btn');
+const csvFeedback   = $('csv-feedback');
 
 /* ── State ───────────────────────────────────────────────── */
 let searchState = { keyword: '', sortType: 1, limit: 20, page: 1 };
@@ -100,6 +103,108 @@ async function apiFetch(path, options = {}) {
 
   return data;
 }
+
+/* ── CSV helpers ─────────────────────────────────────────── */
+
+function parseBRL(str) {
+  if (!str) return 0;
+  let s = String(str).replace(/R\$\s*/gi, '').trim();
+  const milMatch = s.match(/^([\d,.]+)\s*mil$/i);
+  if (milMatch) return parseBRL(milMatch[1]) * 1000;
+  s = s.replace(/\./g, '').replace(',', '.');
+  const n = parseFloat(s);
+  return isNaN(n) ? 0 : n;
+}
+
+function findColumn(row, ...candidates) {
+  for (const key of Object.keys(row)) {
+    const k = key.toLowerCase().trim();
+    if (candidates.some(c => k.includes(c.toLowerCase()))) return row[key];
+  }
+  return '';
+}
+
+/* ── CSV handler ─────────────────────────────────────────── */
+
+csvReadBtn.addEventListener('click', () => {
+  const file = csvFile.files[0];
+  if (!file) {
+    csvFeedback.textContent = 'Selecione um arquivo CSV';
+    csvFeedback.className = 'feedback error';
+    return;
+  }
+
+  csvFeedback.textContent = '';
+  csvFeedback.className = 'feedback';
+  csvReadBtn.disabled = true;
+  csvReadBtn.textContent = '⏳ Lendo…';
+
+  Papa.parse(file, {
+    header: true,
+    skipEmptyLines: true,
+    complete(results) {
+      csvReadBtn.disabled = false;
+      csvReadBtn.textContent = 'Ler Planilha';
+
+      // normalizePrice ÷ 100 → multiply raw price by 100 so display is correct
+      const mapped = results.data.map((row, i) => {
+        const name       = findColumn(row, 'item name', 'nome do item', 'nome', 'name', 'product name');
+        const price      = parseBRL(findColumn(row, 'price', 'preço', 'preco'));
+        const commission = findColumn(row, 'commission rate', 'taxa de comissão', 'comissão', 'commission');
+        const offerLink  = findColumn(row, 'offer link', 'link da oferta', 'offerlink');
+        const productLink = findColumn(row, 'product link', 'link do produto', 'productlink');
+        const salesRaw   = findColumn(row, 'sales', 'vendas');
+        const shopName   = findColumn(row, 'shop name', 'nome da loja', 'loja');
+        const itemIdRaw  = findColumn(row, 'item id', 'id do item', 'itemid');
+
+        return {
+          itemId:           itemIdRaw || `csv-${i}-${Math.random().toString(36).substr(2, 6)}`,
+          productName:      name || 'Sem título',
+          imageUrl:         '',
+          priceMin:         price * 100,   // normalizePrice ÷ 100 restores original value
+          priceMax:         price * 100,
+          priceDiscountRate: 0,
+          commissionRate:   parseFloat(String(commission).replace('%', '').replace(',', '.')) || 0,
+          offerLink:        offerLink || productLink || '',
+          productLink:      productLink || offerLink || '',
+          sales:            parseInt(salesRaw) || 0,
+          ratingStar:       0,
+          shopName:         shopName || 'Shopee',
+        };
+      }).filter(p => p.productName !== 'Sem título' || p.offerLink);
+
+      if (mapped.length === 0) {
+        csvFeedback.textContent = 'Nenhum produto encontrado no CSV. Verifique os headers.';
+        csvFeedback.className = 'feedback error';
+        return;
+      }
+
+      // Replace grid state with CSV data
+      products = mapped;
+      selectedIds.clear();
+      selectAll.checked = false;
+      pagination.hidden  = true;
+      updateBulkBar();
+
+      resultCount.textContent = `${mapped.length} produto${mapped.length !== 1 ? 's' : ''} carregado${mapped.length !== 1 ? 's' : ''} do CSV`;
+      resultSummary.hidden = false;
+
+      renderGrid(products);
+
+      csvFeedback.textContent = `CSV lido com sucesso: ${mapped.length} produto${mapped.length !== 1 ? 's' : ''} encontrado${mapped.length !== 1 ? 's' : ''}`;
+      csvFeedback.className = 'feedback success';
+
+      // Scroll to grid
+      garimpoGrid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    },
+    error(err) {
+      csvReadBtn.disabled = false;
+      csvReadBtn.textContent = 'Ler Planilha';
+      csvFeedback.textContent = 'Erro ao ler o CSV: ' + err.message;
+      csvFeedback.className = 'feedback error';
+    },
+  });
+});
 
 /* ── Logout ──────────────────────────────────────────────── */
 logoutBtn.addEventListener('click', () => {

@@ -820,3 +820,7 @@ textarea { resize: vertical; }
 .badge-commission-high { background: #c6f6d5; color: #276749; padding: 2px 6px; border-radius: var(--radius-sm); font-size: .75rem; }
 .badge-discount-high { background: #fefcbf; color: #975a16; padding: 2px 6px; border-radius: var(--radius-sm); font-size: .75rem; }
 .btn-imported { background: var(--color-success); color: #fff; cursor: default; opacity: .8; pointer-events: none; }
+.garimpo-section-divider { border: none; border-top: 1px solid var(--color-border); margin: 0; }
+.garimpo-csv-section { display: flex; flex-direction: column; gap: .5rem; }
+.garimpo-csv-hint { font-size: .85rem; color: var(--color-text-muted); margin-bottom: .25rem; }
+.garimpo-csv-controls { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }

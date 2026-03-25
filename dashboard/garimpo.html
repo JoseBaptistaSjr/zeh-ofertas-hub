@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Garimpo Shopee — Zeh Ofertas</title>
   <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 </head>
 <body>
   <header class="header">
@@ -19,7 +20,20 @@
 
   <main class="main">
 
-    <!-- Busca -->
+    <!-- CSV Import -->
+    <section class="section garimpo-csv-section">
+      <h2 class="section-title">📂 Importar CSV da Shopee</h2>
+      <p class="garimpo-csv-hint">Exporte a planilha do painel de Afiliados Shopee e carregue aqui para garimpar</p>
+      <div class="garimpo-csv-controls">
+        <input id="csv-file" type="file" accept=".csv" />
+        <button id="csv-read-btn" class="btn btn-ghost">Ler Planilha</button>
+      </div>
+      <p id="csv-feedback" class="feedback" aria-live="polite"></p>
+    </section>
+
+    <hr class="garimpo-section-divider" />
+
+    <!-- Busca via API -->
     <form id="search-form" class="garimpo-search" novalidate>
       <div class="form-group">
         <label for="search-keyword">Palavra-chave</label>

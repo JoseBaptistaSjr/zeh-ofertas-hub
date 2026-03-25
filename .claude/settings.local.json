@@ -21,7 +21,8 @@
       "Bash(echo \"Errors: $?\")",
       "Bash(find src:*)",
       "Read(//tmp/**)",
-      "Bash(node -e \"require\\(''''@faker-js/faker''''\\)\")"
+      "Bash(node -e \"require\\(''''@faker-js/faker''''\\)\")",
+      "Bash(node --check dashboard/garimpo.js)"
     ]
   }
 }
