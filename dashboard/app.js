@@ -1053,6 +1053,124 @@ async function loadBatches() {
   }
 }
 
+/* ── Reel Status Polling ────────────────────────────────── */
+
+/**
+ * Inicia polling do status de publicação de um Reel.
+ * @param {string} queueId - UUID do item na publish_queue
+ * @param {string} elementId - ID do elemento DOM a atualizar
+ * @param {object} [options] - Opções adicionais
+ * @param {number} [options.intervalMs=10000] - Intervalo de polling em ms
+ * @param {function} [options.onPublished] - Callback quando publicado
+ * @param {function} [options.onFailed] - Callback quando falhou
+ */
+function trackReelStatus(queueId, elementId, options = {}) {
+  const intervalMs = options.intervalMs || 10000;
+  const onPublished = options.onPublished || null;
+  const onFailed = options.onFailed || null;
+
+  const initialEl = document.getElementById(elementId);
+  if (initialEl) {
+    initialEl.innerHTML = '<span class="reel-status reel-status-pending">⏳ Verificando...</span>';
+  }
+
+  const intervalId = setInterval(async () => {
+    const el = document.getElementById(elementId);
+    if (!el) {
+      clearInterval(intervalId);
+      return;
+    }
+
+    try {
+      const data = await apiFetch(`/offers/reel-status/${queueId}`);
+      if (!data) {
+        clearInterval(intervalId);
+        el.innerHTML = '<span class="reel-status reel-status-failed">❌ Erro ao verificar</span>';
+        return;
+      }
+
+      const { status, errorLog, attempts } = data;
+
+      switch (status) {
+        case 'PENDING_UPLOAD':
+          el.innerHTML = '<span class="reel-status reel-status-pending">⏳ Na fila...</span>';
+          break;
+
+        case 'UPLOADING':
+          el.innerHTML = '<span class="reel-status reel-status-processing">⬆️ Enviando vídeo...</span>';
+          break;
+
+        case 'PROCESSING_AT_META':
+          el.innerHTML = `<span class="reel-status reel-status-processing">🔄 Meta processando... (tentativa ${attempts || 0})</span>`;
+          break;
+
+        case 'PUBLISHED':
+          clearInterval(intervalId);
+          el.innerHTML = '<span class="reel-status reel-status-published">✅ Reel publicado!</span>';
+          if (onPublished) onPublished(queueId);
+          break;
+
+        case 'FAILED': {
+          clearInterval(intervalId);
+          const errorText = errorLog ? escHtml(errorLog).substring(0, 150) : 'Erro desconhecido';
+          el.innerHTML = `<span class="reel-status reel-status-failed" title="${escHtml(errorLog || '')}">❌ Falhou: ${errorText}</span>`;
+          if (onFailed) onFailed(queueId, errorLog);
+          break;
+        }
+
+        default:
+          el.innerHTML = `<span class="reel-status reel-status-pending">❓ ${escHtml(status)}</span>`;
+      }
+
+    } catch {
+      const retryEl = document.getElementById(elementId);
+      if (retryEl) {
+        retryEl.innerHTML = '<span class="reel-status reel-status-pending">⚠️ Reconectando...</span>';
+      }
+    }
+  }, intervalMs);
+
+  return intervalId;
+}
+
+/**
+ * Chama POST /offers/:id/publish-reel, exibe status no card e inicia polling.
+ * @param {string} offerId
+ * @param {string} videoUrl
+ */
+async function handlePublishReel(offerId, videoUrl) {
+  try {
+    const result = await apiFetch(`/offers/${offerId}/publish-reel`, {
+      method: 'POST',
+      body: JSON.stringify({ videoUrl }),
+    });
+
+    const card = document.querySelector(`[data-id="${offerId}"]`);
+    if (card) {
+      const statusContainer = document.createElement('div');
+      statusContainer.id = `reel-status-${result.queueId}`;
+      statusContainer.className = 'reel-status-container';
+      card.querySelector('.offer-card-body')?.appendChild(statusContainer);
+
+      trackReelStatus(result.queueId, `reel-status-${result.queueId}`, {
+        onPublished: () => {
+          setFeedback(listFeedback, '🎬 Reel publicado com sucesso!', 'success');
+        },
+        onFailed: (_, error) => {
+          setFeedback(listFeedback, `Reel falhou: ${error || 'erro desconhecido'}`, 'error');
+        },
+      });
+    }
+
+    setFeedback(listFeedback, '🎬 Reel enfileirado! Legenda gerada. Acompanhe o status...', 'success');
+
+  } catch (err) {
+    setFeedback(listFeedback, 'Erro ao enfileirar reel: ' + err.message, 'error');
+  }
+}
+
+/* ── Init ──────────────────────────────────────────────── */
+
 loadOffers();
 loadAnalytics();
 loadBatches();

@@ -830,3 +830,15 @@ textarea { resize: vertical; }
 .garimpo-card-image-placeholder.loading { animation: placeholder-pulse 1.5s ease-in-out infinite; }
 .placeholder-text { display: flex; align-items: center; gap: .4rem; }
 @keyframes placeholder-pulse { 0%, 100% { background: #f0f0f0; } 50% { background: #e0e0e0; } }
+
+/* — Reel Status Polling — */
+.reel-status-container { margin-top: .5rem; }
+.reel-status { display: inline-flex; align-items: center; gap: .3rem; font-size: .8rem; padding: 2px 8px; border-radius: var(--radius-sm); }
+.reel-status-pending { background: #fefcbf; color: #975a16; }
+.reel-status-processing { background: #bee3f8; color: #2a4365; animation: reel-pulse 1.5s ease-in-out infinite; }
+.reel-status-published { background: #c6f6d5; color: #276749; }
+.reel-status-failed { background: #fed7d7; color: #9b2c2c; cursor: help; }
+@keyframes reel-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .6; }
+}

@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseEnumPipe, ParseIntPipe, ParseUUIDPipe, Patch, Post, Query, Redirect, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, HttpCode, HttpStatus, NotFoundException, Param, ParseEnumPipe, ParseIntPipe, ParseUUIDPipe, Patch, Post, Query, Redirect, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Public } from '../../../shared/decorators/public.decorator';
 import { CreateOfferUseCase } from '../application/use-cases/create-offer.use-case';
@@ -78,6 +78,25 @@ export class OffersController {
     @Query('publishTarget', new ParseEnumPipe(PublishTarget, { optional: true })) publishTarget?: PublishTarget,
   ): Promise<AnalyticsResult> {
     return this.getAnalyticsUseCase.execute(publishTarget);
+  }
+
+  @Get('reel-status/:queueId')
+  @HttpCode(HttpStatus.OK)
+  async getReelStatus(
+    @Param('queueId', ParseUUIDPipe) queueId: string,
+  ): Promise<{ status: string; errorLog: string | null; updatedAt: Date | null; attempts: number }> {
+    const entry = await this.reelsQueueService.getQueueStatus(queueId);
+
+    if (!entry) {
+      throw new NotFoundException(`Queue entry ${queueId} not found`);
+    }
+
+    return {
+      status: entry.status,
+      errorLog: entry.errorLog,
+      updatedAt: entry.updatedAt,
+      attempts: entry.attempts,
+    };
   }
 
   @Post('import/csv')
