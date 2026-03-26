@@ -824,3 +824,9 @@ textarea { resize: vertical; }
 .garimpo-csv-section { display: flex; flex-direction: column; gap: .5rem; }
 .garimpo-csv-hint { font-size: .85rem; color: var(--color-text-muted); margin-bottom: .25rem; }
 .garimpo-csv-controls { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+
+/* — Image placeholder loading — */
+.garimpo-card-image-placeholder { width: 100%; height: 200px; background: #f0f0f0; display: flex; align-items: center; justify-content: center; color: var(--color-text-muted); font-size: .85rem; }
+.garimpo-card-image-placeholder.loading { animation: placeholder-pulse 1.5s ease-in-out infinite; }
+.placeholder-text { display: flex; align-items: center; gap: .4rem; }
+@keyframes placeholder-pulse { 0%, 100% { background: #f0f0f0; } 50% { background: #e0e0e0; } }

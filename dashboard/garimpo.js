@@ -190,6 +190,7 @@ csvReadBtn.addEventListener('click', () => {
       resultSummary.hidden = false;
 
       renderGrid(products);
+      fetchMissingImages(products); // dispara em background, sem await
 
       csvFeedback.textContent = `CSV lido com sucesso: ${mapped.length} produto${mapped.length !== 1 ? 's' : ''} encontrado${mapped.length !== 1 ? 's' : ''}`;
       csvFeedback.className = 'feedback success';
@@ -298,7 +299,7 @@ function renderGrid(data) {
 
     const imageHtml = p.imageUrl
       ? `<img class="garimpo-card-image" src="${escHtml(p.imageUrl)}" alt="${escHtml(p.productName)}" loading="lazy" onerror="this.src=''" />`
-      : `<div class="garimpo-card-image" style="display:flex;align-items:center;justify-content:center;font-size:3rem;">🛍️</div>`;
+      : `<div class="garimpo-card-image-placeholder loading" id="img-placeholder-${escHtml(p.itemId)}"><span class="placeholder-text">🔍 Buscando imagem...</span></div>`;
 
     return `
       <article class="garimpo-card${alreadyImported ? ' imported' : ''}" data-item-id="${escHtml(p.itemId)}">
@@ -340,6 +341,82 @@ function renderGrid(data) {
   garimpoGrid.querySelectorAll('.import-single-btn').forEach(btn => {
     btn.addEventListener('click', () => handleImportSingle(btn.dataset.itemId, btn));
   });
+}
+
+/* ── Image fetching ──────────────────────────────────────── */
+
+function makeImageFallback() {
+  const div = document.createElement('div');
+  div.className = 'garimpo-card-image-placeholder';
+  div.innerHTML = '<span class="placeholder-text">🖼️ Sem imagem</span>';
+  return div;
+}
+
+async function fetchMissingImages(productsArray) {
+  const missing = productsArray.filter(p => !p.imageUrl && (p.productLink || p.offerLink));
+  if (missing.length === 0) return;
+
+  for (const product of missing) {
+    const placeholder = document.getElementById(`img-placeholder-${product.itemId}`);
+    const link = product.productLink || product.offerLink;
+
+    try {
+      const result = await apiFetch('/tools/extract-image', {
+        method: 'POST',
+        body: JSON.stringify({ link }),
+      });
+
+      if (result && result.status === 'SUCCESS' && result.imageUrl) {
+        product.imageUrl = result.imageUrl;
+
+        if (placeholder) {
+          const img = document.createElement('img');
+          img.className = 'garimpo-card-image';
+          img.src = result.imageUrl;
+          img.alt = product.productName || '';
+          img.loading = 'lazy';
+          img.onerror = function() { this.replaceWith(makeImageFallback()); };
+          placeholder.replaceWith(img);
+        }
+
+        // Atualiza preço original e desconto se o backend extraiu valor maior
+        if (result.originalPrice) {
+          const currentPriceReais = normalizePrice(product.priceMin);
+
+          if (result.originalPrice > currentPriceReais) {
+            // Calcula o fator de escala para manter o formato raw de priceMax
+            const factor = currentPriceReais > 0 ? product.priceMin / currentPriceReais : 1;
+            product.priceMax = result.originalPrice * factor;
+            product.priceDiscountRate = Math.round((1 - currentPriceReais / result.originalPrice) * 100);
+
+            const card = document.querySelector(`[data-item-id="${product.itemId}"]`);
+            if (card) {
+              const pricesDiv = card.querySelector('.garimpo-card-prices');
+              if (pricesDiv) {
+                const pct = product.priceDiscountRate;
+                pricesDiv.innerHTML =
+                  `<span class="price-discounted">${formatBRL(currentPriceReais)}</span>` +
+                  `<span class="price-original">${formatBRL(result.originalPrice)}</span>` +
+                  (pct > 0 ? `<span class="badge-discount-high">${pct}% OFF</span>` : '');
+              }
+            }
+          }
+        }
+      } else {
+        if (placeholder) {
+          placeholder.classList.remove('loading');
+          placeholder.innerHTML = '<span class="placeholder-text">🖼️ Sem imagem</span>';
+        }
+      }
+    } catch {
+      if (placeholder) {
+        placeholder.classList.remove('loading');
+        placeholder.innerHTML = '<span class="placeholder-text">⚠️ Erro</span>';
+      }
+    }
+
+    await new Promise(r => setTimeout(r, 300));
+  }
 }
 
 /* ── Importação individual ───────────────────────────────── */
@@ -461,6 +538,7 @@ async function doSearch(page = 1) {
 
     /* Grid */
     renderGrid(products);
+    fetchMissingImages(products); // dispara em background, sem await
 
     /* Paginação */
     pagination.hidden    = false;

@@ -9,6 +9,7 @@ import { UsersModule } from './modules/users/users.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { ShopeeModule } from './modules/integrations/shopee/shopee.module';
 import { HealthModule } from './infrastructure/health/health.module';
+import { ToolsModule } from './modules/tools/tools.module';
 import { JwtAuthGuard } from './modules/auth/infrastructure/guards/jwt-auth.guard';
 
 @Module({
@@ -37,6 +38,7 @@ import { JwtAuthGuard } from './modules/auth/infrastructure/guards/jwt-auth.guar
     AuthModule,
     ShopeeModule,
     HealthModule,
+    ToolsModule,
   ],
   controllers: [AppController],
   providers: [
