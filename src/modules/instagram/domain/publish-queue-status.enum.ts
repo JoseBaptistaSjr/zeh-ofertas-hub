@@ -1,0 +1,8 @@
+export enum PublishQueueStatus {
+  PENDING = 'PENDING',
+  DOWNLOADING = 'DOWNLOADING',
+  READY = 'READY',
+  PUBLISHING = 'PUBLISHING',
+  PUBLISHED = 'PUBLISHED',
+  FAILED = 'FAILED',
+}
