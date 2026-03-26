@@ -1,0 +1,111 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { HttpService } from '@nestjs/axios';
+import { ConfigService } from '@nestjs/config';
+import { AxiosError } from 'axios';
+
+@Injectable()
+export class InstagramApiService {
+  private readonly logger = new Logger(InstagramApiService.name);
+  private readonly BASE_URL = 'https://graph.facebook.com/v25.0';
+  private readonly accountId: string;
+  private readonly accessToken: string;
+
+  constructor(
+    private readonly httpService: HttpService,
+    private readonly config: ConfigService,
+  ) {
+    const accountId = this.config.get<string>('INSTAGRAM_ACCOUNT_ID');
+    const accessToken = this.config.get<string>('META_ACCESS_TOKEN');
+
+    if (!accountId || !accessToken) {
+      throw new Error(
+        'INSTAGRAM_ACCOUNT_ID and META_ACCESS_TOKEN must be defined in .env',
+      );
+    }
+
+    this.accountId = accountId;
+    this.accessToken = accessToken;
+  }
+
+  /**
+   * Passo 1: Cria um container de mídia Reel no Instagram.
+   * Retorna o creation_id usado nas etapas seguintes.
+   */
+  async createReelContainer(videoUrl: string, caption: string): Promise<string> {
+    const url = `${this.BASE_URL}/${this.accountId}/media`;
+    try {
+      const { data } = await this.httpService.axiosRef.post(url, null, {
+        params: {
+          media_type: 'REELS',
+          video_url: videoUrl,
+          caption,
+          access_token: this.accessToken,
+        },
+      });
+      return data.id as string;
+    } catch (error) {
+      const message = this.extractMetaError(error);
+      this.logger.error(`createReelContainer failed: ${message}`, videoUrl);
+      throw new Error(message);
+    }
+  }
+
+  /**
+   * Passo 2: Verifica o status de processamento do container.
+   * Faça polling até status_code === 'FINISHED' antes de publicar.
+   */
+  async checkContainerStatus(
+    creationId: string,
+  ): Promise<{ statusCode: string; errorMessage?: string }> {
+    const url = `${this.BASE_URL}/${creationId}`;
+    try {
+      const { data } = await this.httpService.axiosRef.get(url, {
+        params: {
+          fields: 'status_code,status',
+          access_token: this.accessToken,
+        },
+      });
+      return {
+        statusCode: data.status_code as string,
+        errorMessage: data.status_code === 'ERROR' ? (data.status as string) : undefined,
+      };
+    } catch (error) {
+      const message = this.extractMetaError(error);
+      this.logger.error(`checkContainerStatus failed: ${message}`, creationId);
+      throw new Error(message);
+    }
+  }
+
+  /**
+   * Passo 3: Publica o Reel usando o creation_id já processado.
+   * Retorna o ID final da postagem publicada.
+   */
+  async publishReel(creationId: string): Promise<string> {
+    const url = `${this.BASE_URL}/${this.accountId}/media_publish`;
+    try {
+      const { data } = await this.httpService.axiosRef.post(url, null, {
+        params: {
+          creation_id: creationId,
+          access_token: this.accessToken,
+        },
+      });
+      return data.id as string;
+    } catch (error) {
+      const message = this.extractMetaError(error);
+      this.logger.error(`publishReel failed: ${message}`, creationId);
+      throw new Error(message);
+    }
+  }
+
+  private extractMetaError(error: unknown): string {
+    if (error instanceof AxiosError && error.response?.data) {
+      const metaError = error.response.data.error;
+      if (metaError) {
+        return `Meta API Error ${metaError.code ?? ''}: ${metaError.message ?? 'Unknown'} (type: ${metaError.type ?? 'unknown'})`;
+      }
+      return `Meta API Error: ${JSON.stringify(error.response.data)}`;
+    }
+    if (error instanceof Error) return error.message;
+    return 'Unknown error calling Meta API';
+  }
+}

@@ -1,14 +1,17 @@
 import { Module } from '@nestjs/common';
+import { HttpModule } from '@nestjs/axios';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import * as path from 'path';
 import { PublishQueueSchema } from './infrastructure/persistence/publish-queue.schema';
 import { LocalVideoStorageService } from './infrastructure/storage/local-video-storage.service';
+import { InstagramApiService } from './infrastructure/api/instagram-api.service';
 import { VIDEO_STORAGE } from './domain/video-storage.interface';
 
 @Module({
   imports: [
+    HttpModule,
     TypeOrmModule.forFeature([PublishQueueSchema]),
     ServeStaticModule.forRootAsync({
       imports: [ConfigModule],
@@ -33,7 +36,8 @@ import { VIDEO_STORAGE } from './domain/video-storage.interface';
       useClass: LocalVideoStorageService,
     },
     LocalVideoStorageService,
+    InstagramApiService,
   ],
-  exports: [VIDEO_STORAGE, LocalVideoStorageService],
+  exports: [VIDEO_STORAGE, LocalVideoStorageService, InstagramApiService],
 })
 export class InstagramModule {}
