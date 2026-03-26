@@ -842,3 +842,7 @@ textarea { resize: vertical; }
   0%, 100% { opacity: 1; }
   50% { opacity: .6; }
 }
+
+/* — Reel Modal — */
+#reel-modal .modal { animation: modal-fade-in .2s ease; }
+@keyframes modal-fade-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }

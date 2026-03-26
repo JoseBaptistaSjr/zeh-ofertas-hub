@@ -272,6 +272,10 @@ function renderOffers(offers) {
       ? `<button class="btn btn-ghost btn-sm" onclick="handlePublish('${offer.id}')">${publishBtnLabel}</button>`
       : '';
 
+    const reelBtn = canPublishInstagram
+      ? `<button class="btn btn-ghost btn-sm" onclick="openReelModal('${offer.id}')">🎬 Reel</button>`
+      : '';
+
     return `
       <article class="offer-card" data-id="${offer.id}">
         <input type="checkbox" class="offer-select" id="select-${offer.id}" data-id="${offer.id}" aria-label="Selecionar oferta" />
@@ -302,6 +306,7 @@ function renderOffers(offers) {
         <div class="offer-card-actions">
           <button class="btn btn-ghost btn-sm" onclick="handleEdit('${offer.id}')">Editar</button>
           ${publishBtn}
+          ${reelBtn}
           <button class="btn btn-ghost btn-sm" onclick="handleDuplicate('${offer.id}')">Duplicar</button>
           <button class="btn btn-ghost btn-sm" onclick="handleDelete('${offer.id}', '${escHtml(offer.title)}')">Excluir</button>
           <a class="btn btn-ghost btn-sm" href="${escHtml(offer.link)}" target="_blank" rel="noopener">Ver oferta</a>
@@ -1168,6 +1173,72 @@ async function handlePublishReel(offerId, videoUrl) {
     setFeedback(listFeedback, 'Erro ao enfileirar reel: ' + err.message, 'error');
   }
 }
+
+/* ── Reel Modal ─────────────────────────────────────────── */
+
+window.openReelModal = function(offerId) {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.id = 'reel-modal';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+
+  overlay.innerHTML = `
+    <div class="modal" style="max-width:480px">
+      <h2 class="modal-title">🎬 Publicar Reel</h2>
+      <p style="font-size:.85rem;color:var(--color-text-muted);margin-bottom:1rem">
+        Cole a URL do vídeo do produto. O sistema vai baixar, gerar a legenda via IA e publicar no Instagram.
+      </p>
+      <div class="form-group">
+        <label for="reel-video-url">URL do Vídeo</label>
+        <input id="reel-video-url" type="url" placeholder="https://..." required
+               style="width:100%;padding:.5rem .75rem;border:1px solid var(--color-border);border-radius:var(--radius-sm);font-size:.9rem" />
+      </div>
+      <p id="reel-modal-feedback" class="feedback" aria-live="polite"></p>
+      <div class="modal-actions" style="margin-top:1rem">
+        <button id="reel-submit-btn" class="btn btn-primary">🚀 Enviar para Fila</button>
+        <button id="reel-cancel-btn" class="btn btn-ghost">Cancelar</button>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+
+  const input = document.getElementById('reel-video-url');
+  const submitBtn = document.getElementById('reel-submit-btn');
+  const cancelBtn = document.getElementById('reel-cancel-btn');
+  const feedback = document.getElementById('reel-modal-feedback');
+
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) overlay.remove();
+  });
+
+  cancelBtn.addEventListener('click', () => overlay.remove());
+
+  submitBtn.addEventListener('click', async () => {
+    const videoUrl = input.value.trim();
+    if (!videoUrl) {
+      setFeedback(feedback, 'Insira a URL do vídeo', 'error');
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = '⏳ Enviando...';
+    clearFeedback(feedback);
+
+    try {
+      await handlePublishReel(offerId, videoUrl);
+      setFeedback(feedback, '✅ Reel enfileirado!', 'success');
+      setTimeout(() => overlay.remove(), 1500);
+    } catch (err) {
+      setFeedback(feedback, 'Erro: ' + (err.message || 'Falha ao enfileirar'), 'error');
+      submitBtn.disabled = false;
+      submitBtn.textContent = '🚀 Enviar para Fila';
+    }
+  });
+
+  setTimeout(() => input.focus(), 100);
+};
 
 /* ── Init ──────────────────────────────────────────────── */
 
