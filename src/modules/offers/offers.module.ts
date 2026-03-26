@@ -27,6 +27,7 @@ import { GetImportBatchesUseCase } from './application/use-cases/get-import-batc
 import { OffersCleanupScheduler } from './infrastructure/scheduler/offers-cleanup.scheduler';
 import { GeminiCategorizationService } from './application/services/gemini-categorization.service';
 import { OffersController } from './presentation/offers.controller';
+import { InstagramModule } from '../instagram/instagram.module';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { OffersController } from './presentation/offers.controller';
     ScheduleModule.forRoot(),
     TypeOrmModule.forFeature([OfferSchema]),
     MulterModule.register({ storage: memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } }),
+    InstagramModule,
   ],
   controllers: [OffersController],
   providers: [

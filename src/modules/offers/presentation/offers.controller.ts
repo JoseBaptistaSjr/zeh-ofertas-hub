@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseEnumPipe, ParseIntPipe, ParseUUIDPipe, Patch, Post, Query, Redirect, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseEnumPipe, ParseIntPipe, ParseUUIDPipe, Patch, Post, Query, Redirect, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Public } from '../../../shared/decorators/public.decorator';
 import { CreateOfferUseCase } from '../application/use-cases/create-offer.use-case';
@@ -25,6 +25,9 @@ import { CreateOfferDto } from '../application/dto/create-offer.dto';
 import { ListOffersDto } from '../application/dto/list-offers.dto';
 import { UpdateOfferDto } from '../application/dto/update-offer.dto';
 import { BulkDeleteOffersDto } from '../application/dto/bulk-delete-offers.dto';
+import { PublishReelDto } from '../application/dto/publish-reel.dto';
+import { GeminiCaptionService } from '../../instagram/application/gemini-caption.service';
+import { ReelsQueueService } from '../../instagram/application/reels-queue.service';
 
 @Controller('offers')
 export class OffersController {
@@ -46,6 +49,8 @@ export class OffersController {
     private readonly rollbackImportUseCase: RollbackImportUseCase,
     private readonly duplicateOfferUseCase: DuplicateOfferUseCase,
     private readonly getImportBatchesUseCase: GetImportBatchesUseCase,
+    private readonly geminiCaptionService: GeminiCaptionService,
+    private readonly reelsQueueService: ReelsQueueService,
   ) {}
 
   @Post()
@@ -149,6 +154,48 @@ export class OffersController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async publish(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     await this.publishOfferUseCase.execute(id);
+  }
+
+  @Post(':id/publish-reel')
+  @HttpCode(HttpStatus.CREATED)
+  async publishReel(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: PublishReelDto,
+  ): Promise<{ message: string; queueId: string; generatedCaption: string }> {
+    const offer = await this.getOfferByIdUseCase.execute(id);
+
+    if (!offer.title) {
+      throw new BadRequestException('Oferta sem título — impossível gerar legenda');
+    }
+    if (!offer.link) {
+      throw new BadRequestException('Oferta sem link — impossível gerar legenda com link de afiliado');
+    }
+
+    const newPrice = Number(offer.discountedPrice) || 0;
+    const oldPrice = Number(offer.originalPrice) || newPrice * 1.2;
+
+    if (newPrice <= 0) {
+      throw new BadRequestException('Oferta sem preço com desconto válido');
+    }
+
+    const generatedCaption = await this.geminiCaptionService.generateReelCaption(
+      offer.title,
+      oldPrice,
+      newPrice,
+      offer.link,
+    );
+
+    const queueId = await this.reelsQueueService.enqueueVideo(
+      id,
+      dto.videoUrl,
+      generatedCaption,
+    );
+
+    return {
+      message: 'Reel adicionado à fila com sucesso',
+      queueId,
+      generatedCaption,
+    };
   }
 
   @Patch(':id/mark-published')
