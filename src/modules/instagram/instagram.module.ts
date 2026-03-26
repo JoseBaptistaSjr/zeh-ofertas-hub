@@ -8,6 +8,8 @@ import { PublishQueueSchema } from './infrastructure/persistence/publish-queue.s
 import { LocalVideoStorageService } from './infrastructure/storage/local-video-storage.service';
 import { InstagramApiService } from './infrastructure/api/instagram-api.service';
 import { PublishSchedulerService } from './application/publish-scheduler.service';
+import { GeminiCaptionService } from './application/gemini-caption.service';
+import { ReelsQueueService } from './application/reels-queue.service';
 import { VIDEO_STORAGE } from './domain/video-storage.interface';
 
 @Module({
@@ -39,7 +41,15 @@ import { VIDEO_STORAGE } from './domain/video-storage.interface';
     LocalVideoStorageService,
     InstagramApiService,
     PublishSchedulerService,
+    GeminiCaptionService,
+    ReelsQueueService,
   ],
-  exports: [VIDEO_STORAGE, LocalVideoStorageService, InstagramApiService],
+  exports: [
+    VIDEO_STORAGE,
+    LocalVideoStorageService,
+    InstagramApiService,
+    GeminiCaptionService,
+    ReelsQueueService,
+  ],
 })
 export class InstagramModule {}
