@@ -17,35 +17,39 @@ export const PublishQueueSchema = new EntitySchema<PublishQueueEntity>({
       type: 'uuid',
       nullable: false,
     },
-    videoUrl: {
-      name: 'video_url',
-      type: 'text',
-      nullable: false,
-    },
-    localFilename: {
-      name: 'local_filename',
+    creationId: {
+      name: 'creation_id',
       type: 'varchar',
       length: 255,
       nullable: true,
     },
     status: {
-      type: 'enum',
-      enum: PublishQueueStatus,
-      default: PublishQueueStatus.PENDING,
+      type: 'varchar',
+      length: 30,
+      default: PublishQueueStatus.PENDING_UPLOAD,
       nullable: false,
     },
-    errorMessage: {
-      name: 'error_message',
+    videoUrl: {
+      name: 'video_url',
       type: 'text',
       nullable: true,
     },
-    scheduledAt: {
-      name: 'scheduled_at',
-      type: 'timestamptz',
+    caption: {
+      type: 'text',
       nullable: true,
     },
-    publishedAt: {
-      name: 'published_at',
+    errorLog: {
+      name: 'error_log',
+      type: 'text',
+      nullable: true,
+    },
+    attempts: {
+      type: 'int',
+      default: 0,
+      nullable: false,
+    },
+    lastCheckedAt: {
+      name: 'last_checked_at',
       type: 'timestamptz',
       nullable: true,
     },
@@ -59,9 +63,6 @@ export const PublishQueueSchema = new EntitySchema<PublishQueueEntity>({
       type: 'timestamptz',
       updateDate: true,
     },
-  },
-  relations: {
-    // FK para offers — sem eager loading na entidade de fila
   },
   indices: [
     {

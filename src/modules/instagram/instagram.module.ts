@@ -7,6 +7,7 @@ import * as path from 'path';
 import { PublishQueueSchema } from './infrastructure/persistence/publish-queue.schema';
 import { LocalVideoStorageService } from './infrastructure/storage/local-video-storage.service';
 import { InstagramApiService } from './infrastructure/api/instagram-api.service';
+import { PublishSchedulerService } from './application/publish-scheduler.service';
 import { VIDEO_STORAGE } from './domain/video-storage.interface';
 
 @Module({
@@ -37,6 +38,7 @@ import { VIDEO_STORAGE } from './domain/video-storage.interface';
     },
     LocalVideoStorageService,
     InstagramApiService,
+    PublishSchedulerService,
   ],
   exports: [VIDEO_STORAGE, LocalVideoStorageService, InstagramApiService],
 })
