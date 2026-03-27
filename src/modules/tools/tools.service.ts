@@ -17,6 +17,8 @@ export class ToolsService {
   private readonly cache = new Map<string, ExtractImageResult>();
   private readonly userAgent =
     'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)';
+  private readonly googlebotAgent =
+    'Googlebot/2.1 (+http://www.google.com/bot.html)';
 
   async extractImage(link: string): Promise<ExtractImageResult> {
     if (this.cache.has(link)) {
@@ -43,7 +45,10 @@ export class ToolsService {
         .replace(/&amp;/g, '&')
         .replace(/&#34;/g, '"')
         .replace(/\\"/g, '"')
-        .replace(/\\\\/g, '\\');
+        .replace(/\\\\/g, '\\')
+        .replace(/\\\//g, '/')
+        .replace(/\\u002F/g, '/')
+        .replace(/\\u0026/g, '&');
 
       // ── Imagem limpa via Regex ─────────────────────────────
       // Shopee injeta JSON com array de hashes de imagem no HTML
@@ -71,6 +76,17 @@ export class ToolsService {
         }
       }
 
+      // ── Fallback cheerio para og:image ─────────────────────
+      let ogImageUrl: string | null = null;
+      if (!cleanImageUrl) {
+        const $ = cheerio.load(html);
+        ogImageUrl =
+          $('meta[property="og:image"]').attr('content') ??
+          $('meta[name="og:image"]').attr('content') ??
+          $('link[rel="image_src"]').attr('href') ??
+          null;
+      }
+
       // ── Debug: log contexto quando ambas as regex falham ───
       if (!cleanImageUrl && !originalPrice) {
         const imgContext   = html.indexOf('"images"');
@@ -84,24 +100,53 @@ export class ToolsService {
         } else {
           console.log('[Scraper] price_before_discount não encontrado no HTML');
         }
-      }
 
-      // ── Fallback cheerio para og:image ─────────────────────
-      let ogImageUrl: string | null = null;
-      if (!cleanImageUrl) {
-        const $ = cheerio.load(html);
-        ogImageUrl =
-          $('meta[property="og:image"]').attr('content') ??
-          $('meta[name="og:image"]').attr('content') ??
-          $('link[rel="image_src"]').attr('href') ??
-          null;
+        // ── Segunda estratégia: Googlebot UA → schema.org ───
+        try {
+          const googleResponse = await axios.get(link, {
+            headers: { 'User-Agent': this.googlebotAgent },
+            timeout: 8000,
+            maxRedirects: 5,
+            validateStatus: () => true,
+          });
+
+          if (googleResponse.status === 200) {
+            const gHtml = googleResponse.data as string;
+
+            // Schema.org price extraction
+            if (!originalPrice) {
+              const schemaPrice = gHtml.match(/"price"\s*:\s*"(\d+(?:\.\d{1,2})?)"/);
+              if (schemaPrice) {
+                const parsed = parseFloat(schemaPrice[1]);
+                if (parsed > 0) {
+                  originalPrice = parsed;
+                  console.log(`[Scraper] Price from schema.org: R$ ${originalPrice}`);
+                }
+              }
+            }
+
+            // Schema.org image fallback
+            if (!cleanImageUrl && !ogImageUrl) {
+              const $ = cheerio.load(gHtml);
+              ogImageUrl =
+                $('meta[property="og:image"]').attr('content') ??
+                $('link[rel="image_src"]').attr('href') ??
+                null;
+              if (ogImageUrl) {
+                console.log(`[Scraper] Image from Googlebot: ${ogImageUrl.substring(0, 80)}...`);
+              }
+            }
+          }
+        } catch {
+          // Silencioso — Googlebot é fallback best-effort
+        }
       }
 
       const imageUrl = cleanImageUrl || ogImageUrl || null;
       const result: ExtractImageResult = {
         imageUrl,
         originalPrice,
-        status: imageUrl ? 'SUCCESS' : 'NOT_FOUND',
+        status: imageUrl || originalPrice ? 'SUCCESS' : 'NOT_FOUND',
       };
 
       this.cache.set(link, result);

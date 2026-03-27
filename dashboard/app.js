@@ -272,8 +272,9 @@ function renderOffers(offers) {
       ? `<button class="btn btn-ghost btn-sm" onclick="handlePublish('${offer.id}')">${publishBtnLabel}</button>`
       : '';
 
+    const offerVideoUrl = offer.videoUrl || offer.video_url || null;
     const reelBtn = canPublishInstagram
-      ? `<button class="btn btn-ghost btn-sm" onclick="openReelModal('${offer.id}')">🎬 Reel</button>`
+      ? `<button class="btn btn-ghost btn-sm" onclick="openReelModal('${offer.id}', '${escHtml(offerVideoUrl || '')}')">${offerVideoUrl ? '🎬 Reel (Auto)' : '🎬 Reel'}</button>`
       : '';
 
     return `
@@ -495,13 +496,13 @@ filterClear.addEventListener('click', () => {
 
 // ── Create offer (reutilizável) ───────────────────────────
 
-async function createOffer(offerData, { form, modal, feedbackEl, submitEl }) {
+async function createOffer(offerData, { form, modal, feedbackEl, submitEl, successMessage = 'Oferta criada com sucesso!' }) {
   clearFeedback(feedbackEl);
   submitEl.disabled = true;
 
   try {
     await apiFetch('/offers', { method: 'POST', body: JSON.stringify(offerData) });
-    setFeedback(feedbackEl, 'Oferta criada com sucesso!', 'success');
+    setFeedback(feedbackEl, successMessage, 'success');
     form.reset();
     setTimeout(() => {
       modal.hidden = true;
@@ -574,7 +575,13 @@ modalSocial.addEventListener('click', e => { if (e.target === modalSocial) close
 formSocial.addEventListener('submit', async e => {
   e.preventDefault();
   const body = buildOfferBody(new FormData(formSocial), 'INSTAGRAM');
-  await createOffer(body, { form: formSocial, modal: modalSocial, feedbackEl: formSocialFeedback, submitEl: formSocialSubmit });
+  await createOffer(body, {
+    form: formSocial,
+    modal: modalSocial,
+    feedbackEl: formSocialFeedback,
+    submitEl: formSocialSubmit,
+    successMessage: 'Oferta criada! O vídeo será extraído automaticamente se disponível.',
+  });
 });
 
 // ── Instagram Preview ──────────────────────────────────────
@@ -1176,7 +1183,11 @@ async function handlePublishReel(offerId, videoUrl) {
 
 /* ── Reel Modal ─────────────────────────────────────────── */
 
-window.openReelModal = function(offerId) {
+window.openReelModal = function(offerId, videoUrl) {
+  const instruction = videoUrl
+    ? '✅ Vídeo detectado automaticamente! Clique em Enviar ou altere a URL se necessário.'
+    : 'Cole a URL do vídeo do produto. O sistema vai baixar, gerar a legenda via IA e publicar no Instagram.';
+
   const overlay = document.createElement('div');
   overlay.className = 'modal-overlay';
   overlay.id = 'reel-modal';
@@ -1187,7 +1198,7 @@ window.openReelModal = function(offerId) {
     <div class="modal" style="max-width:480px">
       <h2 class="modal-title">🎬 Publicar Reel</h2>
       <p style="font-size:.85rem;color:var(--color-text-muted);margin-bottom:1rem">
-        Cole a URL do vídeo do produto. O sistema vai baixar, gerar a legenda via IA e publicar no Instagram.
+        ${escHtml(instruction)}
       </p>
       <div class="form-group">
         <label for="reel-video-url">URL do Vídeo</label>
@@ -1205,6 +1216,10 @@ window.openReelModal = function(offerId) {
   document.body.appendChild(overlay);
 
   const input = document.getElementById('reel-video-url');
+
+  if (videoUrl) {
+    input.value = videoUrl;
+  }
   const submitBtn = document.getElementById('reel-submit-btn');
   const cancelBtn = document.getElementById('reel-cancel-btn');
   const feedback = document.getElementById('reel-modal-feedback');

@@ -97,6 +97,11 @@ export const OfferSchema = new EntitySchema<Offer>({
       default: 0,
       nullable: false,
     },
+    videoUrl: {
+      type: 'text',
+      name: 'video_url',
+      nullable: true,
+    },
     createdAt: {
       type: 'timestamp with time zone',
       name: 'created_at',

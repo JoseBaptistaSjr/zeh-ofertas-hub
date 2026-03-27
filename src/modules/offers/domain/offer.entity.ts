@@ -21,6 +21,7 @@ export class Offer {
   readonly couponCode?: string;
   readonly expiresAt?: Date;
   readonly clicks: number;
+  readonly videoUrl?: string | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 
@@ -40,6 +41,7 @@ export class Offer {
     couponCode?: string;
     expiresAt?: Date;
     clicks?: number;
+    videoUrl?: string | null;
     createdAt: Date;
     updatedAt: Date;
   }) {
@@ -59,6 +61,7 @@ export class Offer {
       this.couponCode = props.couponCode;
       this.expiresAt = props.expiresAt;
       this.clicks = props.clicks ?? 0;
+      this.videoUrl = props.videoUrl ?? null;
       this.createdAt = props.createdAt;
       this.updatedAt = props.updatedAt;
     }

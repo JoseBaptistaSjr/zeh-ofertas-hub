@@ -36,6 +36,7 @@ export class CreateOfferUseCase {
       importBatch: dto.importBatch,
       couponCode: dto.couponCode,
       expiresAt: dto.expiresAt ? new Date(dto.expiresAt) : undefined,
+      videoUrl: dto.videoUrl ?? null,
       createdAt: now,
       updatedAt: now,
     });

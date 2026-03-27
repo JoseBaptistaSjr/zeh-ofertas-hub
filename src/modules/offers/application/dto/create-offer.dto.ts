@@ -61,4 +61,8 @@ export class CreateOfferDto {
   @IsOptional()
   @IsDateString()
   expiresAt?: string;
+
+  @IsOptional()
+  @IsString()
+  videoUrl?: string;
 }

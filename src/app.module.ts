@@ -31,7 +31,8 @@ import { JwtAuthGuard } from './modules/auth/infrastructure/guards/jwt-auth.guar
         database: config.get<string>('DB_NAME', 'zeh_ofertas'),
         autoLoadEntities: true,
         synchronize: false,
-        logging: config.get<string>('NODE_ENV') === 'development',
+        logging:
+          config.get('NODE_ENV') === 'development' ? ['error', 'warn'] : false,
       }),
     }),
     OffersModule,
@@ -43,9 +44,6 @@ import { JwtAuthGuard } from './modules/auth/infrastructure/guards/jwt-auth.guar
     InstagramModule,
   ],
   controllers: [AppController],
-  providers: [
-    AppService,
-    { provide: APP_GUARD, useClass: JwtAuthGuard },
-  ],
+  providers: [AppService, { provide: APP_GUARD, useClass: JwtAuthGuard }],
 })
 export class AppModule {}
