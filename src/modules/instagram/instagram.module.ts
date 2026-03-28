@@ -1,10 +1,8 @@
 import { Module } from '@nestjs/common';
 import { HttpModule } from '@nestjs/axios';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { ServeStaticModule } from '@nestjs/serve-static';
-import { ConfigModule, ConfigService } from '@nestjs/config';
-import * as path from 'path';
 import { PublishQueueSchema } from './infrastructure/persistence/publish-queue.schema';
+import { CloudflareR2VideoStorageService } from './infrastructure/storage/cloudflare-r2-video-storage.service';
 import { LocalVideoStorageService } from './infrastructure/storage/local-video-storage.service';
 import { InstagramApiService } from './infrastructure/api/instagram-api.service';
 import { PublishSchedulerService } from './application/publish-scheduler.service';
@@ -16,28 +14,13 @@ import { VIDEO_STORAGE } from './domain/video-storage.interface';
   imports: [
     HttpModule,
     TypeOrmModule.forFeature([PublishQueueSchema]),
-    ServeStaticModule.forRootAsync({
-      imports: [ConfigModule],
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => [
-        {
-          rootPath: path.resolve(
-            process.cwd(),
-            config.get<string>('TEMP_REELS_DIR', 'temp-reels'),
-          ),
-          serveRoot: '/temp-reels',
-          serveStaticOptions: {
-            index: false,
-          },
-        },
-      ],
-    }),
   ],
   providers: [
     {
       provide: VIDEO_STORAGE,
-      useClass: LocalVideoStorageService,
+      useClass: CloudflareR2VideoStorageService,
     },
+    CloudflareR2VideoStorageService,
     LocalVideoStorageService,
     InstagramApiService,
     PublishSchedulerService,
@@ -46,7 +29,7 @@ import { VIDEO_STORAGE } from './domain/video-storage.interface';
   ],
   exports: [
     VIDEO_STORAGE,
-    LocalVideoStorageService,
+    CloudflareR2VideoStorageService,
     InstagramApiService,
     GeminiCaptionService,
     ReelsQueueService,
