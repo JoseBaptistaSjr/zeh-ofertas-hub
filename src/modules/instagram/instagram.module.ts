@@ -11,6 +11,7 @@ import { ReelsQueueService } from './application/reels-queue.service';
 import { VIDEO_STORAGE } from './domain/video-storage.interface';
 import { WebhooksController } from './presentation/webhooks.controller';
 import { CommentReplyService } from './application/comment-reply.service';
+import { AutoPublishService } from './application/auto-publish.service';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { CommentReplyService } from './application/comment-reply.service';
     GeminiCaptionService,
     ReelsQueueService,
     CommentReplyService,
+    AutoPublishService,
   ],
   exports: [
     VIDEO_STORAGE,
@@ -37,6 +39,7 @@ import { CommentReplyService } from './application/comment-reply.service';
     InstagramApiService,
     GeminiCaptionService,
     ReelsQueueService,
+    AutoPublishService,
   ],
 })
 export class InstagramModule {}
