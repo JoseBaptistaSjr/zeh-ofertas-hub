@@ -10,6 +10,7 @@ export class PublishQueueEntity {
   errorLog: string | null;
   attempts: number;
   lastCheckedAt: Date | null;
+  metaPostId: string | null;
   createdAt: Date;
   updatedAt: Date;
 
@@ -23,6 +24,7 @@ export class PublishQueueEntity {
     errorLog?: string | null;
     attempts?: number;
     lastCheckedAt?: Date | null;
+    metaPostId?: string | null;
     createdAt?: Date;
     updatedAt?: Date;
   }) {
@@ -36,6 +38,7 @@ export class PublishQueueEntity {
       this.errorLog = props.errorLog ?? null;
       this.attempts = props.attempts ?? 0;
       this.lastCheckedAt = props.lastCheckedAt ?? null;
+      this.metaPostId = props.metaPostId ?? null;
       this.createdAt = props.createdAt ?? new Date();
       this.updatedAt = props.updatedAt ?? new Date();
     }

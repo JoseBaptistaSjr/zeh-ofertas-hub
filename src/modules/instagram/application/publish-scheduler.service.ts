@@ -103,6 +103,7 @@ export class PublishSchedulerService {
 
         await repo.update(item.id, {
           status: PublishQueueStatus.PUBLISHED,
+          metaPostId: postId,
           updatedAt: new Date(),
         });
 

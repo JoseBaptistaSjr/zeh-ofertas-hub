@@ -53,6 +53,12 @@ export const PublishQueueSchema = new EntitySchema<PublishQueueEntity>({
       type: 'timestamptz',
       nullable: true,
     },
+    metaPostId: {
+      name: 'meta_post_id',
+      type: 'varchar',
+      length: 255,
+      nullable: true,
+    },
     createdAt: {
       name: 'created_at',
       type: 'timestamptz',

@@ -9,12 +9,15 @@ import { PublishSchedulerService } from './application/publish-scheduler.service
 import { GeminiCaptionService } from './application/gemini-caption.service';
 import { ReelsQueueService } from './application/reels-queue.service';
 import { VIDEO_STORAGE } from './domain/video-storage.interface';
+import { WebhooksController } from './presentation/webhooks.controller';
+import { CommentReplyService } from './application/comment-reply.service';
 
 @Module({
   imports: [
     HttpModule,
     TypeOrmModule.forFeature([PublishQueueSchema]),
   ],
+  controllers: [WebhooksController],
   providers: [
     {
       provide: VIDEO_STORAGE,
@@ -26,6 +29,7 @@ import { VIDEO_STORAGE } from './domain/video-storage.interface';
     PublishSchedulerService,
     GeminiCaptionService,
     ReelsQueueService,
+    CommentReplyService,
   ],
   exports: [
     VIDEO_STORAGE,

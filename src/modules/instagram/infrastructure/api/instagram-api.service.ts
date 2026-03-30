@@ -97,6 +97,53 @@ export class InstagramApiService {
     }
   }
 
+  /**
+   * Responde a um comentário no Instagram via Graph API.
+   */
+  async replyToComment(commentId: string, message: string): Promise<void> {
+    try {
+      await this.httpService.axiosRef.post(
+        `${this.BASE_URL}/${commentId}/replies`,
+        null,
+        {
+          params: {
+            message,
+            access_token: this.accessToken,
+          },
+        },
+      );
+      this.logger.log(`Replied to comment ${commentId}`);
+    } catch (err) {
+      const errorMsg = this.extractMetaError(err);
+      this.logger.error(`Failed to reply to comment ${commentId}: ${errorMsg}`);
+      throw new Error(errorMsg);
+    }
+  }
+
+  /**
+   * Envia mensagem privada (DM) em resposta a um comentário.
+   * Requer permissão pages_messaging — pode falhar se não aprovada.
+   */
+  async sendPrivateReply(commentId: string, message: string): Promise<void> {
+    try {
+      await this.httpService.axiosRef.post(
+        `${this.BASE_URL}/${commentId}/private_replies`,
+        null,
+        {
+          params: {
+            message,
+            access_token: this.accessToken,
+          },
+        },
+      );
+      this.logger.log(`Private reply sent for comment ${commentId}`);
+    } catch (err) {
+      const errorMsg = this.extractMetaError(err);
+      this.logger.warn(`Private reply failed for comment ${commentId}: ${errorMsg}`);
+      // NÃO relança — DM é best-effort, o comentário público é o fallback
+    }
+  }
+
   private extractMetaError(error: unknown): string {
     if (error instanceof AxiosError && error.response?.data) {
       const metaError = error.response.data.error;
