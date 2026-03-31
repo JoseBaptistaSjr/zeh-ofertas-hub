@@ -10,6 +10,7 @@ import { GeminiCaptionService } from './application/gemini-caption.service';
 import { ReelsQueueService } from './application/reels-queue.service';
 import { VIDEO_STORAGE } from './domain/video-storage.interface';
 import { WebhooksController } from './presentation/webhooks.controller';
+import { AutoPublishController } from './presentation/auto-publish.controller';
 import { CommentReplyService } from './application/comment-reply.service';
 import { AutoPublishService } from './application/auto-publish.service';
 
@@ -18,7 +19,7 @@ import { AutoPublishService } from './application/auto-publish.service';
     HttpModule,
     TypeOrmModule.forFeature([PublishQueueSchema]),
   ],
-  controllers: [WebhooksController],
+  controllers: [WebhooksController, AutoPublishController],
   providers: [
     {
       provide: VIDEO_STORAGE,
