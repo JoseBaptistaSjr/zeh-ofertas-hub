@@ -224,3 +224,85 @@ Authorization: Bearer {{token}}
 ### Healthcheck
 GET {{baseUrl}}/health
 Accept: application/json
+
+# ===========================================================
+# INSTAGRAM — Motor de Reels
+# ===========================================================
+
+### Publicar Reel para uma oferta (gera legenda + enfileira)
+POST {{baseUrl}}/offers/{{offerId}}/publish-reel
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "videoUrl": "https://exemplo.com/video.mp4"
+}
+
+###
+### Verificar status de um Reel na fila
+GET {{baseUrl}}/offers/reel-status/{{queueId}}
+Authorization: Bearer {{token}}
+
+###
+### Forçar execução do Maestro (auto-publish)
+POST {{baseUrl}}/instagram/publish/force
+Authorization: Bearer {{token}}
+
+# ===========================================================
+# INSTAGRAM — Webhooks (Meta)
+# ===========================================================
+
+### Handshake de verificação (Meta envia isso automaticamente)
+GET {{baseUrl}}/webhooks/instagram?hub.mode=subscribe&hub.verify_token=ofertasdozeh_secreto_123&hub.challenge=123456789
+
+###
+### Simular webhook de comentário (testar localmente)
+POST {{baseUrl}}/webhooks/instagram
+Content-Type: application/json
+
+{
+  "object": "instagram",
+  "entry": [
+    {
+      "id": "123456",
+      "time": 1710000000,
+      "changes": [
+        {
+          "field": "comments",
+          "value": {
+            "from": {
+              "username": "usuario_teste",
+              "id": "999999"
+            },
+            "media": {
+              "id": "17880032712511427"
+            },
+            "id": "17890000000000000",
+            "text": "Eu quero!"
+          }
+        }
+      ]
+    }
+  ]
+}
+
+# ===========================================================
+# SHOPEE — Busca / Garimpo
+# ===========================================================
+
+### Buscar produtos na Shopee (sem importar)
+GET {{baseUrl}}/shopee/search?keyword=fone%20bluetooth&sortType=1&limit=20&page=1
+Authorization: Bearer {{token}}
+
+# ===========================================================
+# TOOLS — Extração de metadados
+# ===========================================================
+
+### Extrair imagem e preço de um link da Shopee
+POST {{baseUrl}}/tools/extract-image
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "link": "https://shopee.com.br/product/1601726530/23498785532"
+}
