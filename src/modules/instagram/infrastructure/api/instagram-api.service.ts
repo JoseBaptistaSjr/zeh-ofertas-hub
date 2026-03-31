@@ -8,7 +8,7 @@ export class InstagramApiService {
   private readonly logger = new Logger(InstagramApiService.name);
   private readonly BASE_URL = 'https://graph.facebook.com/v25.0';
   private readonly accountId: string;
-  private readonly accessToken: string;
+  private accessToken: string;
 
   constructor(
     private readonly httpService: HttpService,
@@ -142,6 +142,54 @@ export class InstagramApiService {
       this.logger.warn(`Private reply failed for comment ${commentId}: ${errorMsg}`);
       // NÃO relança — DM é best-effort, o comentário público é o fallback
     }
+  }
+
+  /**
+   * Renova o Long-Lived Token via Facebook OAuth.
+   * Retorna o novo token ou null se falhar.
+   */
+  async refreshLongLivedToken(): Promise<string | null> {
+    const clientId = this.config.get<string>('FACEBOOK_CLIENT_ID');
+    const clientSecret = this.config.get<string>('FACEBOOK_CLIENT_SECRET');
+
+    if (!clientId || !clientSecret) {
+      this.logger.warn('FACEBOOK_CLIENT_ID or FACEBOOK_CLIENT_SECRET not set — token refresh skipped');
+      return null;
+    }
+
+    try {
+      const { data } = await this.httpService.axiosRef.get(
+        `${this.BASE_URL}/oauth/access_token`,
+        {
+          params: {
+            grant_type: 'fb_exchange_token',
+            client_id: clientId,
+            client_secret: clientSecret,
+            fb_exchange_token: this.accessToken,
+          },
+        },
+      );
+
+      if (data?.access_token) {
+        this.logger.log('Meta token refreshed successfully');
+        return data.access_token;
+      }
+
+      this.logger.warn('Meta token refresh returned no access_token');
+      return null;
+    } catch (err) {
+      const errorMsg = this.extractMetaError(err);
+      this.logger.error(`Token refresh failed: ${errorMsg}`);
+      return null;
+    }
+  }
+
+  /**
+   * Atualiza o token em memória (usado pelo TokenManagerService).
+   */
+  updateAccessToken(newToken: string): void {
+    this.accessToken = newToken;
+    this.logger.log('In-memory access token updated');
   }
 
   private extractMetaError(error: unknown): string {

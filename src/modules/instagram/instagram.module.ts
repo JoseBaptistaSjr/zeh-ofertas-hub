@@ -13,6 +13,7 @@ import { WebhooksController } from './presentation/webhooks.controller';
 import { AutoPublishController } from './presentation/auto-publish.controller';
 import { CommentReplyService } from './application/comment-reply.service';
 import { AutoPublishService } from './application/auto-publish.service';
+import { TokenManagerService } from './application/token-manager.service';
 
 @Module({
   imports: [
@@ -33,6 +34,7 @@ import { AutoPublishService } from './application/auto-publish.service';
     ReelsQueueService,
     CommentReplyService,
     AutoPublishService,
+    TokenManagerService,
   ],
   exports: [
     VIDEO_STORAGE,
