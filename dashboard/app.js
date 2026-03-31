@@ -1255,6 +1255,31 @@ window.openReelModal = function(offerId, videoUrl) {
   setTimeout(() => input.focus(), 100);
 };
 
+/* ── Maestro Force Publish ──────────────────────────────── */
+
+const forcePublishBtn = $('force-publish-btn');
+
+if (forcePublishBtn) {
+  forcePublishBtn.addEventListener('click', async () => {
+    // Blindagem contra múltiplos cliques
+    if (forcePublishBtn.disabled) return;
+    forcePublishBtn.disabled = true;
+    const originalText = forcePublishBtn.textContent;
+    forcePublishBtn.textContent = '⏳ Acordando...';
+
+    try {
+      const result = await apiFetch('/instagram/publish/force', { method: 'POST' });
+      setFeedback(listFeedback, result?.message || '🎬 Maestro acionado com sucesso!', 'success');
+      setTimeout(() => clearFeedback(listFeedback), 5000);
+    } catch (err) {
+      setFeedback(listFeedback, 'Erro ao acionar Maestro: ' + (err.message || 'falha desconhecida'), 'error');
+    } finally {
+      forcePublishBtn.disabled = false;
+      forcePublishBtn.textContent = originalText;
+    }
+  });
+}
+
 /* ── Init ──────────────────────────────────────────────── */
 
 loadOffers();
