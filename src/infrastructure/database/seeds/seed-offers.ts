@@ -66,9 +66,13 @@ async function seed() {
     console.warn('Nenhum usuário encontrado — user_id será null nas ofertas');
   }
 
-  // Limpa apenas a tabela offers
+  // Limpa tabelas em ordem de FK (publish_queue → offers)
+  await dataSource.query('DELETE FROM publish_queue');
+  console.log('Tabela publish_queue limpa');
   await dataSource.query('DELETE FROM offers');
   console.log('Tabela offers limpa');
+  await dataSource.query(`DELETE FROM app_config WHERE key LIKE 'meta_%'`);
+  console.log('Entradas meta_* limpas do app_config');
 
   // Insere 50 ofertas
   for (let i = 1; i <= SEED_COUNT; i++) {
@@ -83,6 +87,7 @@ async function seed() {
         faker.number.float({ min: 0.3, max: 0.9, fractionDigits: 4 })
       ).toFixed(2),
     );
+    const videoUrl = Math.random() < 0.3 ? 'https://www.w3schools.com/html/mov_bbb.mp4' : null;
     const couponCode = Math.random() < 0.3 ? randomFrom(COUPON_CODES) : null;
     const expiresAt =
       Math.random() < 0.5
@@ -96,30 +101,31 @@ async function seed() {
         title, original_price, discounted_price, link, image_url,
         store, status, category, publish_target, clicks,
         user_id, coupon_code, expires_at, import_batch, published_at,
-        description, created_at, updated_at
+        description, video_url, created_at, updated_at
       ) VALUES (
         $1,  $2,  $3,  $4,  $5,
         $6,  $7,  $8,  $9,  $10,
         $11, $12, $13, $14, $15,
-        $16, NOW(), NOW()
+        $16, $17, NOW(), NOW()
       )`,
       [
         faker.commerce.productName(), // $1  title
-        originalPrice, // $2  original_price
-        discountedPrice, // $3  discounted_price
-        faker.internet.url(), // $4  link
-        `https://picsum.photos/seed/${i}/400/400`, // $5 image_url
-        randomFrom(STORES), // $6  store
-        'ACTIVE', // $7  status
-        randomFrom(CATEGORIES), // $8  category
-        randomFrom(PUBLISH_TARGETS), // $9  publish_target
-        0, // $10 clicks
-        userId, // $11 user_id
-        couponCode, // $12 coupon_code
-        expiresAt, // $13 expires_at
-        null, // $14 import_batch
-        null, // $15 published_at
-        description, // $16 description
+        originalPrice,                // $2  original_price
+        discountedPrice,              // $3  discounted_price
+        faker.internet.url(),         // $4  link
+        `https://picsum.photos/seed/${i}/400/400`, // $5  image_url
+        randomFrom(STORES),           // $6  store
+        'ACTIVE',                     // $7  status
+        randomFrom(CATEGORIES),       // $8  category
+        randomFrom(PUBLISH_TARGETS),  // $9  publish_target
+        0,                            // $10 clicks
+        userId,                       // $11 user_id
+        couponCode,                   // $12 coupon_code
+        expiresAt,                    // $13 expires_at
+        null,                         // $14 import_batch
+        null,                         // $15 published_at
+        description,                  // $16 description
+        videoUrl,                     // $17 video_url
       ],
     );
   }
