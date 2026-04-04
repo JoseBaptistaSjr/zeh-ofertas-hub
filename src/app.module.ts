@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -35,6 +36,10 @@ import { JwtAuthGuard } from './modules/auth/infrastructure/guards/jwt-auth.guar
           config.get('NODE_ENV') === 'development' ? ['error', 'warn'] : false,
       }),
     }),
+    ThrottlerModule.forRoot([{
+      ttl: 60000,
+      limit: 60,
+    }]),
     OffersModule,
     UsersModule,
     AuthModule,
@@ -44,6 +49,10 @@ import { JwtAuthGuard } from './modules/auth/infrastructure/guards/jwt-auth.guar
     InstagramModule,
   ],
   controllers: [AppController],
-  providers: [AppService, { provide: APP_GUARD, useClass: JwtAuthGuard }],
+  providers: [
+    AppService,
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+  ],
 })
 export class AppModule {}

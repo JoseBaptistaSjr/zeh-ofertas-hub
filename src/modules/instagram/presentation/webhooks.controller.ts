@@ -1,9 +1,11 @@
 import { Controller, Get, Post, Query, Body, Res, Logger, ForbiddenException, HttpCode, HttpStatus } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { SkipThrottle } from '@nestjs/throttler';
 import { Public } from '../../../shared/decorators/public.decorator.js';
 import { CommentReplyService } from '../application/comment-reply.service.js';
 import type { Response } from 'express';
 
+@SkipThrottle()
 @Public()
 @Controller('webhooks/instagram')
 export class WebhooksController {

@@ -25,7 +25,8 @@
       "Bash(node --check dashboard/garimpo.js)",
       "Bash(node -e \"require\\(''''cheerio''''\\)\")",
       "Bash(node -e \"require\\(''''cheerio''''\\); console.log\\(''''ok''''\\)\")",
-      "Bash(node -e \"require\\(''@nestjs/serve-static''\\)\")"
+      "Bash(node -e \"require\\(''@nestjs/serve-static''\\)\")",
+      "Bash(node -e \"console.log\\(require\\(''@nestjs/throttler/package.json''\\).version\\)\")"
     ]
   }
 }
