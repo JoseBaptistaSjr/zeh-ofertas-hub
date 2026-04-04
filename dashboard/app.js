@@ -25,6 +25,7 @@ let state = {
   orderByClicks: '',
   publishTarget: '',
   importBatch: '',
+  isFeatured: '',
   offers: [],
 };
 
@@ -65,7 +66,9 @@ const filterCategory       = $('filter-category');
 const filterOrder          = $('filter-order');
 const filterPublishTarget  = $('filter-publish-target');
 const filterBatch          = $('filter-batch');
+const filterFeatured       = $('filter-featured');
 const filterClear          = $('filter-clear');
+const selectAllBtn         = $('select-all-btn');
 
 const confirmModal  = $('confirm-modal');
 const confirmTitle  = $('confirm-title');
@@ -220,6 +223,7 @@ async function loadOffers() {
   if (state.orderByClicks)   params.set('orderByClicks',   state.orderByClicks);
   if (state.publishTarget)   params.set('publishTarget',   state.publishTarget);
   if (state.importBatch)     params.set('importBatch',     state.importBatch);
+  if (state.isFeatured)      params.set('isFeatured',      state.isFeatured);
   if (state.search && state.search.length >= 3) params.set('search', state.search);
 
   try {
@@ -254,11 +258,9 @@ function renderOffers(offers) {
       : `<div class="offer-card-image-placeholder">🛍️</div>`;
 
     const canPublishInstagram = offer.publishTarget === 'INSTAGRAM' || offer.publishTarget === 'BOTH';
-    const isRepublish = canPublishInstagram && !!offer.publishedAt;
-    const publishBtnLabel = isRepublish ? 'Republicar' : 'Publicar no Instagram';
-    const publishedAtInfo = offer.publishedAt
-      ? `<span class="offer-published-at">Publicado em ${new Date(offer.publishedAt).toLocaleString('pt-BR')}</span>`
-      : '';
+
+    const isFeatured = offer.isFeatured ?? offer.is_featured ?? false;
+    const starBtn = `<button class="btn-star ${isFeatured ? 'btn-star-active' : ''}" onclick="toggleFeatured('${offer.id}', ${isFeatured})" title="${isFeatured ? 'Remover destaque' : 'Marcar como destaque'}">★</button>`;
 
     const couponBadge = offer.couponCode
       ? `<span class="badge badge-coupon">🏷️ ${escHtml(offer.couponCode)}</span>`
@@ -268,10 +270,6 @@ function renderOffers(offers) {
     const expiresAtBadge = offer.expiresAt && new Date(offer.expiresAt).getTime() > now
       ? `<span class="badge badge-expires">⏰ Expira ${new Date(offer.expiresAt).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })}</span>`
       : '';
-    const publishBtn = canPublishInstagram
-      ? `<button class="btn btn-ghost btn-sm" onclick="handlePublish('${offer.id}')">${publishBtnLabel}</button>`
-      : '';
-
     const offerVideoUrl = offer.videoUrl || offer.video_url || null;
     const reelBtn = canPublishInstagram
       ? `<button class="btn btn-ghost btn-sm" onclick="openReelModal('${offer.id}', '${escHtml(offerVideoUrl || '')}')">${offerVideoUrl ? '🎬 Reel (Auto)' : '🎬 Reel'}</button>`
@@ -284,6 +282,7 @@ function renderOffers(offers) {
         <div class="offer-card-body">
           <div class="offer-card-header">
             <span class="offer-card-title">${escHtml(offer.title)}</span>
+            ${starBtn}
             <span class="badge badge-${offer.status.toLowerCase()}">${statusLabel(offer.status)}</span>
             ${publishTargetBadge(offer.publishTarget ?? 'APP_ONLY')}
             ${couponBadge}
@@ -302,11 +301,9 @@ function renderOffers(offers) {
             <span class="offer-card-clicks${state.orderByClicks ? ' clicks-highlight' : ''}">👆 ${offer.clicks ?? 0} cliques</span>
           </div>
           ${offer.description ? `<p style="font-size:.8rem;color:var(--color-text-muted);line-height:1.4">${escHtml(offer.description)}</p>` : ''}
-          ${publishedAtInfo}
         </div>
         <div class="offer-card-actions">
           <button class="btn btn-ghost btn-sm" onclick="handleEdit('${offer.id}')">Editar</button>
-          ${publishBtn}
           ${reelBtn}
           <button class="btn btn-ghost btn-sm" onclick="handleDuplicate('${offer.id}')">Duplicar</button>
           <button class="btn btn-ghost btn-sm" onclick="handleDelete('${offer.id}', '${escHtml(offer.title)}')">Excluir</button>
@@ -475,6 +472,34 @@ filterBatch.addEventListener('change', () => {
   loadOffers();
 });
 
+filterFeatured.addEventListener('change', () => {
+  state.isFeatured = filterFeatured.value;
+  state.page = 1;
+  loadOffers();
+});
+
+selectAllBtn.addEventListener('click', () => {
+  const checkboxes = offersGrid.querySelectorAll('.offer-select');
+  const allChecked = selectedIds.size === checkboxes.length && checkboxes.length > 0;
+
+  if (allChecked) {
+    // Desmarca todos
+    clearSelection();
+    selectAllBtn.textContent = '☑ Selecionar Todos';
+  } else {
+    // Marca todos da página
+    checkboxes.forEach(cb => {
+      const id = cb.dataset.id;
+      cb.checked = true;
+      selectedIds.add(id);
+      const card = cb.closest('.offer-card');
+      if (card) card.classList.add('selected');
+    });
+    updateBulkBar();
+    selectAllBtn.textContent = '☐ Desmarcar Todos';
+  }
+});
+
 filterClear.addEventListener('click', () => {
   filterSearch.value         = '';
   filterStore.value          = '';
@@ -483,6 +508,7 @@ filterClear.addEventListener('click', () => {
   filterOrder.value          = '';
   filterPublishTarget.value  = '';
   filterBatch.value          = '';
+  filterFeatured.value       = '';
   state.search         = '';
   state.store          = '';
   state.status         = '';
@@ -490,6 +516,7 @@ filterClear.addEventListener('click', () => {
   state.orderByClicks  = '';
   state.publishTarget  = '';
   state.importBatch    = '';
+  state.isFeatured     = '';
   state.page           = 1;
   loadOffers();
 });
@@ -685,6 +712,21 @@ $('edit-copy-caption').addEventListener('click', async () => {
   } catch { /* sem permissão de clipboard */ }
 });
 
+// ── Featured Toggle ───────────────────────────────────────
+
+window.toggleFeatured = async function(id, currentStatus) {
+  try {
+    await apiFetch(`/offers/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isFeatured: !currentStatus }),
+    });
+    loadOffers();
+    if (typeof loadFeaturedOffers === 'function') loadFeaturedOffers();
+  } catch (err) {
+    setFeedback(listFeedback, 'Erro ao alterar destaque: ' + err.message, 'error');
+  }
+};
+
 // ── Duplicate ─────────────────────────────────────────────
 
 window.handleDuplicate = async function(id) {
@@ -714,47 +756,6 @@ window.handleDelete = function(id, title) {
       }
     },
   });
-};
-
-// ── Publish ───────────────────────────────────────────────
-
-window.handlePublish = function(id) {
-  const offer = state.offers.find(o => o.id === id);
-  if (!offer) return;
-
-  const isRepublish = !!offer.publishedAt;
-
-  const doPublish = async () => {
-    try {
-      await apiFetch(`/offers/${id}/publish`, { method: 'POST' });
-      const updated = await apiFetch(`/offers/${id}/mark-published`, { method: 'PATCH' });
-      if (updated) {
-        const idx = state.offers.findIndex(o => o.id === id);
-        if (idx !== -1) state.offers[idx] = updated;
-        renderOffers(state.offers);
-      }
-      setFeedback(listFeedback, 'Oferta publicada com sucesso!', 'success');
-      setTimeout(() => clearFeedback(listFeedback), 4000);
-    } catch (err) {
-      setFeedback(listFeedback, 'Erro ao publicar: ' + err.message, 'error');
-    }
-  };
-
-  if (isRepublish) {
-    openConfirm({
-      title:       'Republicar oferta',
-      message:     `"${offer.title}" já foi publicada em ${new Date(offer.publishedAt).toLocaleString('pt-BR')}. Deseja publicar novamente?`,
-      dangerLabel: 'Republicar',
-      onOk:        doPublish,
-    });
-  } else {
-    openConfirm({
-      title:       'Publicar oferta',
-      message:     `Publicar "${offer.title}" no Instagram via Make.com?`,
-      dangerLabel: 'Publicar',
-      onOk:        doPublish,
-    });
-  }
 };
 
 // ── Edit ──────────────────────────────────────────────────
@@ -843,6 +844,7 @@ function clearSelection() {
   document.querySelectorAll('.offer-select:checked').forEach(cb => { cb.checked = false; });
   document.querySelectorAll('.offer-card.selected').forEach(card => card.classList.remove('selected'));
   updateBulkBar();
+  if (selectAllBtn) selectAllBtn.textContent = '☑ Selecionar Todos';
 }
 
 offersGrid.addEventListener('change', e => {

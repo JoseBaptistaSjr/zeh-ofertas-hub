@@ -858,6 +858,26 @@ textarea { resize: vertical; }
 .btn-maestro:hover { opacity: .9; transform: translateY(-1px); }
 .btn-maestro:disabled { opacity: .5; cursor: wait; transform: none; }
 
+/* ── Featured Star Toggle ─────────────────────────────── */
+.btn-star {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1.2rem;
+  color: var(--color-border);
+  transition: color var(--transition), transform var(--transition);
+  padding: 0 2px;
+  line-height: 1;
+}
+.btn-star:hover {
+  transform: scale(1.2);
+  color: #D69E2E;
+}
+.btn-star-active {
+  color: #FACC15;
+  text-shadow: 0 0 4px rgba(250,204,21,.4);
+}
+
 /* — Fix modal overflow — */
 .modal-overlay {
   overflow-y: auto;
