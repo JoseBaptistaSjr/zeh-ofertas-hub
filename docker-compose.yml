@@ -17,6 +17,14 @@ services:
       timeout: 5s
       retries: 5
 
+  redis:
+    image: redis:alpine
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+
   app:
     build:
       context: .
@@ -33,3 +41,4 @@ services:
 
 volumes:
   pgdata:
+  redis-data:

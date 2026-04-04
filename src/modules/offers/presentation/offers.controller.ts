@@ -1,4 +1,6 @@
-import { BadRequestException, Body, Controller, Delete, Get, HttpCode, HttpStatus, NotFoundException, Param, ParseEnumPipe, ParseIntPipe, ParseUUIDPipe, Patch, Post, Query, Redirect, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, NotFoundException, Param, ParseEnumPipe, ParseIntPipe, ParseUUIDPipe, Patch, Post, Query, Redirect, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { CacheInterceptor, CacheTTL, CACHE_MANAGER } from '@nestjs/cache-manager';
+import type { Cache } from 'cache-manager';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Public } from '../../../shared/decorators/public.decorator';
 import { CreateOfferUseCase } from '../application/use-cases/create-offer.use-case';
@@ -51,17 +53,30 @@ export class OffersController {
     private readonly getImportBatchesUseCase: GetImportBatchesUseCase,
     private readonly geminiCaptionService: GeminiCaptionService,
     private readonly reelsQueueService: ReelsQueueService,
+    @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
   ) {}
+
+  private async clearOffersCache(): Promise<void> {
+    try {
+      await this.cacheManager.clear();
+    } catch {
+      // Silencioso — cache clear não deve quebrar a operação
+    }
+  }
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
   async create(@Body() dto: CreateOfferDto) {
-    return this.createOfferUseCase.execute(dto);
+    const result = await this.createOfferUseCase.execute(dto);
+    await this.clearOffersCache();
+    return result;
   }
 
   @Public()
   @Get()
   @HttpCode(HttpStatus.OK)
+  @UseInterceptors(CacheInterceptor)
+  @CacheTTL(60000)
   async list(@Query() dto: ListOffersDto): Promise<ListOffersResult> {
     return this.listOffersUseCase.execute(dto);
   }
@@ -103,7 +118,9 @@ export class OffersController {
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(FileInterceptor('file'))
   async importCsv(@UploadedFile() file: Express.Multer.File): Promise<ImportCsvResult> {
-    return this.importOffersCsvUseCase.execute(file.buffer);
+    const result = await this.importOffersCsvUseCase.execute(file.buffer);
+    await this.clearOffersCache();
+    return result;
   }
 
   @Post('cleanup')
@@ -111,26 +128,34 @@ export class OffersController {
   async cleanup(
     @Query('hours', new ParseIntPipe({ optional: true })) hours = 72,
   ): Promise<{ deleted: number }> {
-    return this.cleanupStaleOffersUseCase.execute(hours);
+    const result = await this.cleanupStaleOffersUseCase.execute(hours);
+    await this.clearOffersCache();
+    return result;
   }
 
   @Post('bulk-delete')
   @HttpCode(HttpStatus.OK)
   async bulkDelete(@Body() dto: BulkDeleteOffersDto): Promise<{ deleted: number }> {
-    return this.bulkDeleteOffersUseCase.execute(dto.ids);
+    const result = await this.bulkDeleteOffersUseCase.execute(dto.ids);
+    await this.clearOffersCache();
+    return result;
   }
 
   @Post('import/shopee-csv')
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(FileInterceptor('file'))
   async importShopeeCsv(@UploadedFile() file: Express.Multer.File): Promise<ImportCsvResult> {
-    return this.importShopeeOffersCsvUseCase.execute(file.buffer);
+    const result = await this.importShopeeOffersCsvUseCase.execute(file.buffer);
+    await this.clearOffersCache();
+    return result;
   }
 
   @Post('import/rollback')
   @HttpCode(HttpStatus.OK)
   async rollbackImport(): Promise<RollbackImportResult> {
-    return this.rollbackImportUseCase.execute();
+    const result = await this.rollbackImportUseCase.execute();
+    await this.clearOffersCache();
+    return result;
   }
 
   @Post(':id/duplicate')
@@ -161,12 +186,14 @@ export class OffersController {
     @Body() dto: UpdateOfferDto,
   ): Promise<void> {
     await this.updateOfferUseCase.execute(id, dto);
+    await this.clearOffersCache();
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   async delete(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     await this.deleteOfferUseCase.execute(id);
+    await this.clearOffersCache();
   }
 
   @Post(':id/publish')
@@ -220,7 +247,9 @@ export class OffersController {
   @Patch(':id/mark-published')
   @HttpCode(HttpStatus.OK)
   async markPublished(@Param('id', ParseUUIDPipe) id: string): Promise<Offer> {
-    return this.markOfferPublishedUseCase.execute(id);
+    const result = await this.markOfferPublishedUseCase.execute(id);
+    await this.clearOffersCache();
+    return result;
   }
 
   @Public()

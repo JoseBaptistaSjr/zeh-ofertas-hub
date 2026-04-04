@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { CacheModule } from '@nestjs/cache-manager';
+import { redisStore } from 'cache-manager-redis-yet';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -40,6 +42,29 @@ import { JwtAuthGuard } from './modules/auth/infrastructure/guards/jwt-auth.guar
       ttl: 60000,
       limit: 60,
     }]),
+    CacheModule.registerAsync({
+      isGlobal: true,
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: async (config: ConfigService) => {
+        const redisUrl = config.get<string>('REDIS_URL');
+
+        if (redisUrl) {
+          try {
+            const store = await redisStore({
+              url: redisUrl,
+              ttl: 60000,
+            });
+            return { store };
+          } catch (err) {
+            console.warn('Redis unavailable, falling back to in-memory cache:', (err as Error).message);
+            return { ttl: 60000 };
+          }
+        }
+
+        return { ttl: 60000 };
+      },
+    }),
     OffersModule,
     UsersModule,
     AuthModule,

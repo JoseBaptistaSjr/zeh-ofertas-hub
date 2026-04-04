@@ -26,7 +26,11 @@
       "Bash(node -e \"require\\(''''cheerio''''\\)\")",
       "Bash(node -e \"require\\(''''cheerio''''\\); console.log\\(''''ok''''\\)\")",
       "Bash(node -e \"require\\(''@nestjs/serve-static''\\)\")",
-      "Bash(node -e \"console.log\\(require\\(''@nestjs/throttler/package.json''\\).version\\)\")"
+      "Bash(node -e \"console.log\\(require\\(''@nestjs/throttler/package.json''\\).version\\)\")",
+      "Bash(node -e \"console.log\\(require\\(''@nestjs/cache-manager/package.json''\\).version, require\\(''cache-manager/package.json''\\).version, require\\(''cache-manager-redis-yet/package.json''\\).version\\)\")",
+      "Bash(node -e \"const p=require\\(''./node_modules/@nestjs/cache-manager/package.json''\\); console.log\\(''@nestjs/cache-manager'', p.version\\)\")",
+      "Bash(node -e \"const p=require\\(''./node_modules/cache-manager-redis-yet/package.json''\\); console.log\\(''cache-manager-redis-yet'', p.version\\)\")",
+      "Bash(node -e \"const {createCache} = require\\(''''cache-manager''''\\); const c = createCache\\({ttl: 1000}\\); console.log\\(Object.getOwnPropertyNames\\(Object.getPrototypeOf\\(c\\)\\)\\)\")"
     ]
   }
 }
