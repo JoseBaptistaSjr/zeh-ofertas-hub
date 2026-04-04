@@ -102,6 +102,12 @@ export const OfferSchema = new EntitySchema<Offer>({
       name: 'video_url',
       nullable: true,
     },
+    isFeatured: {
+      type: 'boolean',
+      name: 'is_featured',
+      default: false,
+      nullable: false,
+    },
     createdAt: {
       type: 'timestamp with time zone',
       name: 'created_at',

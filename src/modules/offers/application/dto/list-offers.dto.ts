@@ -1,5 +1,5 @@
 import { IsEnum, IsIn, IsInt, IsOptional, IsString, Max, Min, MinLength } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { OfferStore } from '../../domain/offer-store.enum';
 import { OfferStatus } from '../../domain/offer-status.enum';
 import { OfferCategory } from '../../domain/offer-category.enum';
@@ -51,4 +51,8 @@ export class ListOffersDto {
   @IsOptional()
   @IsString()
   importBatch?: string;
+
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  isFeatured?: boolean;
 }

@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS offers (
   coupon_code      VARCHAR(100),
   expires_at       TIMESTAMP WITHOUT TIME ZONE,
   video_url        TEXT,
+  is_featured      BOOLEAN       NOT NULL DEFAULT false,
   created_at       TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
   updated_at       TIMESTAMPTZ   NOT NULL DEFAULT NOW()
 );
@@ -54,6 +55,8 @@ CREATE TABLE IF NOT EXISTS offers (
 -- Indexes da offers
 -- (fonte: 1710250400000-add-import-batch-coupon-expires.sql)
 CREATE INDEX IF NOT EXISTS idx_offers_import_batch ON offers USING btree (import_batch);
+-- (fonte: 1712000000000-add-is-featured-to-offers.sql)
+CREATE INDEX IF NOT EXISTS idx_offers_is_featured ON offers (is_featured);
 
 
 -- ─────────────────────────────────────────────

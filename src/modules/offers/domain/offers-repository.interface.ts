@@ -16,6 +16,7 @@ export interface OfferFilters {
   search?: string;
   orderByClicks?: 'asc' | 'desc';
   importBatch?: string;
+  isFeatured?: boolean;
 }
 
 export interface IOffersRepository {

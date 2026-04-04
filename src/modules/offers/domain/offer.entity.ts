@@ -22,6 +22,7 @@ export class Offer {
   readonly expiresAt?: Date;
   readonly clicks: number;
   readonly videoUrl?: string | null;
+  readonly isFeatured?: boolean;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 
@@ -42,6 +43,7 @@ export class Offer {
     expiresAt?: Date;
     clicks?: number;
     videoUrl?: string | null;
+    isFeatured?: boolean;
     createdAt: Date;
     updatedAt: Date;
   }) {
@@ -62,6 +64,7 @@ export class Offer {
       this.expiresAt = props.expiresAt;
       this.clicks = props.clicks ?? 0;
       this.videoUrl = props.videoUrl ?? null;
+      this.isFeatured = props.isFeatured ?? false;
       this.createdAt = props.createdAt;
       this.updatedAt = props.updatedAt;
     }

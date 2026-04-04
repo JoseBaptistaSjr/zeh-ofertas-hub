@@ -43,6 +43,7 @@ export class TypeOrmOffersRepository implements IOffersRepository {
       ...(filters?.category && { category: filters.category }),
       ...(filters?.search && { title: ILike(`%${filters.search}%`) }),
       ...(filters?.importBatch && { importBatch: filters.importBatch }),
+      ...(filters?.isFeatured !== undefined && { isFeatured: filters.isFeatured }),
       ...publishTargetFilter,
     };
 

@@ -88,6 +88,7 @@ async function seed() {
       ).toFixed(2),
     );
     const videoUrl = Math.random() < 0.3 ? 'https://www.w3schools.com/html/mov_bbb.mp4' : null;
+    const isFeatured = Math.random() < 0.1;
     const couponCode = Math.random() < 0.3 ? randomFrom(COUPON_CODES) : null;
     const expiresAt =
       Math.random() < 0.5
@@ -101,12 +102,12 @@ async function seed() {
         title, original_price, discounted_price, link, image_url,
         store, status, category, publish_target, clicks,
         user_id, coupon_code, expires_at, import_batch, published_at,
-        description, video_url, created_at, updated_at
+        description, video_url, is_featured, created_at, updated_at
       ) VALUES (
         $1,  $2,  $3,  $4,  $5,
         $6,  $7,  $8,  $9,  $10,
         $11, $12, $13, $14, $15,
-        $16, $17, NOW(), NOW()
+        $16, $17, $18, NOW(), NOW()
       )`,
       [
         faker.commerce.productName(), // $1  title
@@ -126,6 +127,7 @@ async function seed() {
         null,                         // $15 published_at
         description,                  // $16 description
         videoUrl,                     // $17 video_url
+        isFeatured,                   // $18 is_featured
       ],
     );
   }
