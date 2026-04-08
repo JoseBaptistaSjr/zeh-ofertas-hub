@@ -14,6 +14,7 @@ import { ShopeeModule } from './modules/integrations/shopee/shopee.module';
 import { HealthModule } from './infrastructure/health/health.module';
 import { ToolsModule } from './modules/tools/tools.module';
 import { InstagramModule } from './modules/instagram/instagram.module';
+import { DatabaseModule } from './infrastructure/database/database.module';
 import { JwtAuthGuard } from './modules/auth/infrastructure/guards/jwt-auth.guard';
 
 @Module({
@@ -72,6 +73,7 @@ import { JwtAuthGuard } from './modules/auth/infrastructure/guards/jwt-auth.guar
     HealthModule,
     ToolsModule,
     InstagramModule,
+    DatabaseModule,
   ],
   controllers: [AppController],
   providers: [
