@@ -1,12 +1,17 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, NotFoundException, Post, Req, UnauthorizedException } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Public } from '../../../shared/decorators/public.decorator';
 import { AuthService } from '../application/auth.service';
 import { LoginDto } from '../application/dto/login.dto';
+import { RegisterDto } from '../application/dto/register.dto';
+import { UsersService } from '../../users/users.service';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly usersService: UsersService,
+  ) {}
 
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Public()
@@ -14,5 +19,25 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async login(@Body() dto: LoginDto): Promise<{ accessToken: string }> {
     return this.authService.login(dto.email, dto.password);
+  }
+
+  @Throttle({ default: { limit: 3, ttl: 60000 } })
+  @Public()
+  @Post('register')
+  @HttpCode(HttpStatus.CREATED)
+  async register(@Body() dto: RegisterDto): Promise<{ accessToken: string }> {
+    return this.authService.register(dto);
+  }
+
+  @Get('me')
+  @HttpCode(HttpStatus.OK)
+  async me(@Req() req: any): Promise<{ id: string; email: string; name: string | null }> {
+    const userId = req.user?.userId;
+    if (!userId) throw new UnauthorizedException();
+
+    const user = await this.usersService.findById(userId);
+    if (!user) throw new NotFoundException('User not found');
+
+    return { id: user.id, email: user.email, name: user.name ?? null };
   }
 }

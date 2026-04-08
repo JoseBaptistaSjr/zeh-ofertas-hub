@@ -22,6 +22,12 @@ export const UserSchema = new EntitySchema<User>({
       length: 255,
       nullable: false,
     },
+    name: {
+      type: 'varchar',
+      length: 255,
+      name: 'name',
+      nullable: true,
+    },
     createdAt: {
       type: 'timestamp with time zone',
       name: 'created_at',

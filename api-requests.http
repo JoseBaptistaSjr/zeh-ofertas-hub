@@ -19,6 +19,22 @@ Content-Type: application/json
   "password": "admin123"
 }
 
+###
+### Registro (pública) — cria usuário e retorna accessToken
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "novo@zeh.com",
+  "password": "senha123",
+  "name": "Novo Usuário"
+}
+
+###
+### Perfil do usuário autenticado
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{token}}
+
 # ===========================================================
 # OFFERS — Rotas públicas (sem JWT)
 # ===========================================================

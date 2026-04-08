@@ -10,4 +10,18 @@ export class UsersService {
   async findByEmail(email: string): Promise<User | null> {
     return this.dataSource.getRepository(UserSchema).findOneBy({ email });
   }
+
+  async findById(id: string): Promise<User | null> {
+    return this.dataSource.getRepository(UserSchema).findOneBy({ id });
+  }
+
+  async create(data: { email: string; password: string; name?: string | null }): Promise<User> {
+    const repo = this.dataSource.getRepository(UserSchema);
+    const user = await repo.save({
+      email: data.email,
+      password: data.password,
+      name: data.name,
+    });
+    return user;
+  }
 }
