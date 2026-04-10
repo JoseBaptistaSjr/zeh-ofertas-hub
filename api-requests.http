@@ -311,6 +311,29 @@ GET {{baseUrl}}/shopee/search?keyword=fone%20bluetooth&sortType=1&limit=20&page=
 Authorization: Bearer {{token}}
 
 # ===========================================================
+# WISHLIST — Favoritos (todas requerem JWT)
+# ===========================================================
+
+### Adicionar / remover oferta dos favoritos (toggle)
+POST {{baseUrl}}/wishlist/00000000-0000-0000-0000-000000000001/toggle
+Authorization: Bearer {{token}}
+
+###
+### Listar ofertas favoritas do usuário autenticado
+GET {{baseUrl}}/wishlist
+Authorization: Bearer {{token}}
+
+###
+### Listar IDs das ofertas favoritas (útil para app mobile)
+GET {{baseUrl}}/wishlist/ids
+Authorization: Bearer {{token}}
+
+###
+### Verificar se uma oferta está nos favoritos
+GET {{baseUrl}}/wishlist/00000000-0000-0000-0000-000000000001/check
+Authorization: Bearer {{token}}
+
+# ===========================================================
 # TOOLS — Extração de metadados
 # ===========================================================
 

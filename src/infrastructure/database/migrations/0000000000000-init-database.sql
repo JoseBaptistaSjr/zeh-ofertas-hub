@@ -88,7 +88,23 @@ CREATE INDEX IF NOT EXISTS idx_publish_queue_meta_post_id ON publish_queue (meta
 
 
 -- ─────────────────────────────────────────────
--- 4. Tabela app_config
+-- 4. Tabela wishlist
+-- (fonte: 1712200000000-create-wishlist-table.sql)
+-- ─────────────────────────────────────────────
+
+CREATE TABLE IF NOT EXISTS wishlist (
+  user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  offer_id   UUID NOT NULL REFERENCES offers(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (user_id, offer_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_wishlist_user_id ON wishlist (user_id);
+CREATE INDEX IF NOT EXISTS idx_wishlist_offer_id ON wishlist (offer_id);
+
+
+-- ─────────────────────────────────────────────
+-- 5. Tabela app_config
 -- (fonte: 1711900000000-create-app-config-table.sql)
 -- ─────────────────────────────────────────────
 

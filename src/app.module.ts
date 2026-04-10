@@ -15,6 +15,7 @@ import { HealthModule } from './infrastructure/health/health.module';
 import { ToolsModule } from './modules/tools/tools.module';
 import { InstagramModule } from './modules/instagram/instagram.module';
 import { DatabaseModule } from './infrastructure/database/database.module';
+import { WishlistModule } from './modules/wishlist';
 import { JwtAuthGuard } from './modules/auth/infrastructure/guards/jwt-auth.guard';
 
 @Module({
@@ -74,6 +75,7 @@ import { JwtAuthGuard } from './modules/auth/infrastructure/guards/jwt-auth.guar
     ToolsModule,
     InstagramModule,
     DatabaseModule,
+    WishlistModule,
   ],
   controllers: [AppController],
   providers: [
