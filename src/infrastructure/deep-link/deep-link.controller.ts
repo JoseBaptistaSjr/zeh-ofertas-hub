@@ -1,0 +1,41 @@
+import { Controller, Get, Param, Res } from '@nestjs/common';
+import { Public } from '../../shared/decorators/public.decorator';
+import type { Response } from 'express';
+
+@Public()
+@Controller('app')
+export class DeepLinkController {
+  @Get('offer/:id')
+  redirectToApp(
+    @Param('id') id: string,
+    @Res() res: Response,
+  ): void {
+    const appScheme = `ofertasdozeh://offer/${id}`;
+    const webFallback = `https://zeh-ofertas-hub.onrender.com/offers/${id}`;
+
+    // Página HTML que tenta abrir o app, senão redireciona
+    res.type('html').send(`
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Ofertas do Zeh</title>
+  <style>body{font-family:system-ui;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#6B21A8;color:#fff;text-align:center;padding:20px}a{color:#FACC15}</style>
+</head>
+<body>
+  <div>
+    <h2>🔥 Abrindo oferta...</h2>
+    <p>Se o app não abrir, <a href="${webFallback}">clique aqui</a></p>
+  </div>
+  <script>
+    window.location.href = "${appScheme}";
+    setTimeout(function() {
+      window.location.href = "${webFallback}";
+    }, 2000);
+  </script>
+</body>
+</html>
+    `);
+  }
+}
