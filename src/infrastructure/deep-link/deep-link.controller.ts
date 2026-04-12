@@ -6,11 +6,8 @@ import type { Response } from 'express';
 @Controller('app')
 export class DeepLinkController {
   @Get('offer/:id')
-  redirectToApp(
-    @Param('id') id: string,
-    @Res() res: Response,
-  ): void {
-    const appScheme = `ofertasdozeh://offer/${id}`;
+  redirectToApp(@Param('id') id: string, @Res() res: Response): void {
+    const appScheme = `zehofertasapp://offer/${id}`;
     const webFallback = `https://zeh-ofertas-hub.onrender.com/offers/${id}`;
 
     // Página HTML que tenta abrir o app, senão redireciona
