@@ -19,7 +19,8 @@
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "seed:admin": "ts-node src/infrastructure/database/seeds/seed-admin.ts",
-    "seed:offers": "ts-node src/infrastructure/database/seeds/seed-offers.ts"
+    "seed:offers": "ts-node src/infrastructure/database/seeds/seed-offers.ts",
+    "seed:app-offers": "ts-node src/infrastructure/database/seeds/seed-app-offers.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1019.0",
