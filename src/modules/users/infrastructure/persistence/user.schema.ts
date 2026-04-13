@@ -28,6 +28,12 @@ export const UserSchema = new EntitySchema<User>({
       name: 'name',
       nullable: true,
     },
+    pushToken: {
+      type: 'varchar',
+      length: 255,
+      name: 'push_token',
+      nullable: true,
+    },
     createdAt: {
       type: 'timestamp with time zone',
       name: 'created_at',

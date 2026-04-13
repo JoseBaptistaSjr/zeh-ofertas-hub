@@ -15,6 +15,11 @@ export class UsersService {
     return this.dataSource.getRepository(UserSchema).findOneBy({ id });
   }
 
+  async updatePushToken(userId: string, pushToken: string): Promise<void> {
+    const repo = this.dataSource.getRepository(UserSchema);
+    await repo.update({ id: userId }, { pushToken });
+  }
+
   async create(data: { email: string; password: string; name?: string | null }): Promise<User> {
     const repo = this.dataSource.getRepository(UserSchema);
     const user = await repo.save({

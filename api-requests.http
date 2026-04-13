@@ -31,6 +31,16 @@ Content-Type: application/json
 }
 
 ###
+### Registrar push token Expo (requer JWT)
+PATCH {{baseUrl}}/auth/push-token
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "token": "ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]"
+}
+
+###
 ### Perfil do usuário autenticado
 GET {{baseUrl}}/auth/me
 Authorization: Bearer {{token}}

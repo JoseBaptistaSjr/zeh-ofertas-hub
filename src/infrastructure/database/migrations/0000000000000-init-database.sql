@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS users (
   email      VARCHAR(255) NOT NULL UNIQUE,
   password   VARCHAR(255) NOT NULL,
   name       VARCHAR(255),
+  push_token VARCHAR(255),
   created_at TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );

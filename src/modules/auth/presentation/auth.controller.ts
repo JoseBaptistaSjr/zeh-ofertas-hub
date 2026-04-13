@@ -1,9 +1,10 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, NotFoundException, Post, Req, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, NotFoundException, Patch, Post, Req, UnauthorizedException } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Public } from '../../../shared/decorators/public.decorator';
 import { AuthService } from '../application/auth.service';
 import { LoginDto } from '../application/dto/login.dto';
 import { RegisterDto } from '../application/dto/register.dto';
+import { UpdatePushTokenDto } from '../application/dto/update-push-token.dto';
 import { UsersService } from '../../users/users.service';
 
 @Controller('auth')
@@ -27,6 +28,17 @@ export class AuthController {
   @HttpCode(HttpStatus.CREATED)
   async register(@Body() dto: RegisterDto): Promise<{ accessToken: string }> {
     return this.authService.register(dto);
+  }
+
+  @Patch('push-token')
+  @HttpCode(HttpStatus.OK)
+  async updatePushToken(
+    @Body() dto: UpdatePushTokenDto,
+    @Req() req: any,
+  ): Promise<{ message: string }> {
+    const userId = req.user.userId;
+    await this.usersService.updatePushToken(userId, dto.token);
+    return { message: 'Push token atualizado' };
   }
 
   @Get('me')
