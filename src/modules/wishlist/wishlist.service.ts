@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { WishlistSchema } from './infrastructure/persistence/wishlist.schema';
+import { OfferSchema } from '../offers/infrastructure/persistence/offer.schema';
 
 @Injectable()
 export class WishlistService {
@@ -27,18 +28,16 @@ export class WishlistService {
   }
 
   async getUserWishlist(userId: string): Promise<any[]> {
-    const results = await this.dataSource.query(
-      `
-      SELECT o.*
-      FROM wishlist w
-      INNER JOIN offers o ON o.id = w.offer_id
-      WHERE w.user_id = $1
-      ORDER BY w.created_at DESC
-    `,
-      [userId],
-    );
+    const offerRepo = this.dataSource.getRepository(OfferSchema);
 
-    return results;
+    const offers = await offerRepo
+      .createQueryBuilder('offer')
+      .innerJoin('wishlist', 'w', 'w.offer_id = offer.id')
+      .where('w.user_id = :userId', { userId })
+      .orderBy('w.created_at', 'DESC')
+      .getMany();
+
+    return offers;
   }
 
   async isOfferFavorited(userId: string, offerId: string): Promise<boolean> {
