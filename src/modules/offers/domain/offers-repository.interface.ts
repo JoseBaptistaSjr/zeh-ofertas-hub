@@ -26,6 +26,7 @@ export interface IOffersRepository {
   update(id: string, offer: Partial<Offer>): Promise<void>;
   delete(id: string): Promise<void>;
   incrementClicks(id: string): Promise<void>;
+  incrementReportsCount(id: string): Promise<void>;
   getAnalytics(publishTarget?: PublishTarget): Promise<AnalyticsResult>;
   deleteStaleOffers(hoursWithoutClicks: number): Promise<{ deleted: number }>;
   findLastImportBatch(): Promise<string | null>;

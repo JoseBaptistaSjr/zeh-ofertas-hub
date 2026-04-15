@@ -108,6 +108,12 @@ export const OfferSchema = new EntitySchema<Offer>({
       default: false,
       nullable: false,
     },
+    reportsCount: {
+      type: 'int',
+      name: 'reports_count',
+      default: 0,
+      nullable: false,
+    },
     createdAt: {
       type: 'timestamp with time zone',
       name: 'created_at',

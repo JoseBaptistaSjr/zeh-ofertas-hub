@@ -1,4 +1,5 @@
 import { BadRequestException, Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, NotFoundException, Param, ParseEnumPipe, ParseIntPipe, ParseUUIDPipe, Patch, Post, Query, Redirect, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { CacheInterceptor, CacheTTL, CACHE_MANAGER } from '@nestjs/cache-manager';
 import type { Cache } from 'cache-manager';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -20,6 +21,7 @@ import { MarkOfferPublishedUseCase } from '../application/use-cases/mark-offer-p
 import { RollbackImportUseCase, RollbackImportResult } from '../application/use-cases/rollback-import.use-case';
 import { DuplicateOfferUseCase } from '../application/use-cases/duplicate-offer.use-case';
 import { GetImportBatchesUseCase } from '../application/use-cases/get-import-batches.use-case';
+import { ReportOfferUseCase } from '../application/use-cases/report-offer.use-case';
 import type { Offer } from '../domain/offer.entity';
 import { OfferCategory } from '../domain/offer-category.enum';
 import { PublishTarget } from '../domain/offer-publish-target.enum';
@@ -51,6 +53,7 @@ export class OffersController {
     private readonly rollbackImportUseCase: RollbackImportUseCase,
     private readonly duplicateOfferUseCase: DuplicateOfferUseCase,
     private readonly getImportBatchesUseCase: GetImportBatchesUseCase,
+    private readonly reportOfferUseCase: ReportOfferUseCase,
     private readonly geminiCaptionService: GeminiCaptionService,
     private readonly reelsQueueService: ReelsQueueService,
     @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
@@ -162,6 +165,17 @@ export class OffersController {
   @HttpCode(HttpStatus.CREATED)
   async duplicate(@Param('id', ParseUUIDPipe) id: string): Promise<Offer> {
     return this.duplicateOfferUseCase.execute(id);
+  }
+
+  @Public()
+  @Post(':id/report')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 3, ttl: 60000 } })
+  async reportOffer(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<{ message: string }> {
+    await this.reportOfferUseCase.execute(id);
+    return { message: 'Denúncia registrada' };
   }
 
   @Public()

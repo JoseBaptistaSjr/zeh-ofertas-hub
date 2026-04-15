@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS offers (
   expires_at       TIMESTAMP WITHOUT TIME ZONE,
   video_url        TEXT,
   is_featured      BOOLEAN       NOT NULL DEFAULT false,
+  reports_count    INTEGER       NOT NULL DEFAULT 0,
   created_at       TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
   updated_at       TIMESTAMPTZ   NOT NULL DEFAULT NOW()
 );

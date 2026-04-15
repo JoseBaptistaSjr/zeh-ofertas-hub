@@ -64,6 +64,10 @@ GET {{baseUrl}}/offers/00000000-0000-0000-0000-000000000001
 Accept: application/json
 
 ###
+### Reportar oferta expirada (pública, 3 req/min por IP)
+POST {{baseUrl}}/offers/00000000-0000-0000-0000-000000000001/report
+
+###
 ### Rastrear clique e redirecionar (pública, @Redirect)
 GET {{baseUrl}}/offers/00000000-0000-0000-0000-000000000001/track
 

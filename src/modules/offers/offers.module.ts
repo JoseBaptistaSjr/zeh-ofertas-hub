@@ -24,6 +24,7 @@ import { MarkOfferPublishedUseCase } from './application/use-cases/mark-offer-pu
 import { RollbackImportUseCase } from './application/use-cases/rollback-import.use-case';
 import { DuplicateOfferUseCase } from './application/use-cases/duplicate-offer.use-case';
 import { GetImportBatchesUseCase } from './application/use-cases/get-import-batches.use-case';
+import { ReportOfferUseCase } from './application/use-cases/report-offer.use-case';
 import { OffersCleanupScheduler } from './infrastructure/scheduler/offers-cleanup.scheduler';
 import { GeminiCategorizationService } from './application/services/gemini-categorization.service';
 import { OffersController } from './presentation/offers.controller';
@@ -57,6 +58,7 @@ import { InstagramModule } from '../instagram/instagram.module';
     RollbackImportUseCase,
     DuplicateOfferUseCase,
     GetImportBatchesUseCase,
+    ReportOfferUseCase,
     OffersCleanupScheduler,
     {
       provide: OFFERS_REPOSITORY,

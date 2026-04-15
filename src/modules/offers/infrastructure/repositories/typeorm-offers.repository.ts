@@ -30,6 +30,10 @@ export class TypeOrmOffersRepository implements IOffersRepository {
     await this.dataSource.getRepository(OfferSchema).increment({ id }, 'clicks', 1);
   }
 
+  async incrementReportsCount(id: string): Promise<void> {
+    await this.dataSource.getRepository(OfferSchema).increment({ id }, 'reportsCount', 1);
+  }
+
   async findAll(page: number, limit: number, filters?: OfferFilters): Promise<{ data: Offer[]; total: number }> {
     const publishTargetFilter = filters?.origin === 'app'
       ? { publishTarget: In([PublishTarget.APP_ONLY, PublishTarget.BOTH]) }
