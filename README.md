@@ -2,6 +2,7 @@
 
 > Ecossistema completo de automação para afiliados: backend NestJS, dashboard administrativo, motor de Reels para Instagram e API para app mobile.
 
+![CI](https://github.com/JoseBaptistaSjr/zeh-ofertas-hub/actions/workflows/ci.yml/badge.svg)
 ![NestJS](https://img.shields.io/badge/NestJS-11-E0234E?logo=nestjs)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-4169E1?logo=postgresql)
