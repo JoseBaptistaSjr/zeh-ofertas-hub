@@ -26,6 +26,7 @@ import { DuplicateOfferUseCase } from './application/use-cases/duplicate-offer.u
 import { GetImportBatchesUseCase } from './application/use-cases/get-import-batches.use-case';
 import { ReportOfferUseCase } from './application/use-cases/report-offer.use-case';
 import { OffersCleanupScheduler } from './infrastructure/scheduler/offers-cleanup.scheduler';
+import { ImageValidationScheduler } from './infrastructure/scheduler/image-validation.scheduler';
 import { GeminiCategorizationService } from './application/services/gemini-categorization.service';
 import { OffersController } from './presentation/offers.controller';
 import { InstagramModule } from '../instagram/instagram.module';
@@ -60,6 +61,7 @@ import { InstagramModule } from '../instagram/instagram.module';
     GetImportBatchesUseCase,
     ReportOfferUseCase,
     OffersCleanupScheduler,
+    ImageValidationScheduler,
     {
       provide: OFFERS_REPOSITORY,
       useClass: TypeOrmOffersRepository,
