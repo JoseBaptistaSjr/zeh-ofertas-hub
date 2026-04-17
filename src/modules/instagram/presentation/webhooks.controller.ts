@@ -1,10 +1,12 @@
 import { Controller, Get, Post, Query, Body, Res, Logger, ForbiddenException, HttpCode, HttpStatus } from '@nestjs/common';
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import { SkipThrottle } from '@nestjs/throttler';
 import { Public } from '../../../shared/decorators/public.decorator.js';
 import { CommentReplyService } from '../application/comment-reply.service.js';
 import type { Response } from 'express';
 
+@ApiTags('Instagram')
 @SkipThrottle()
 @Public()
 @Controller('webhooks/instagram')
@@ -26,6 +28,7 @@ export class WebhooksController {
    * Handshake — Meta envia GET com challenge para verificar o endpoint.
    * Deve retornar o challenge como TEXTO PURO (não JSON).
    */
+  @ApiOperation({ summary: 'Verificação de webhook da Meta (handshake)' })
   @Get()
   verify(
     @Query('hub.mode') mode: string,
@@ -49,6 +52,7 @@ export class WebhooksController {
    * Recepção de eventos — Meta envia POST quando alguém comenta.
    * DEVE retornar 200 imediatamente (Meta dá timeout em 20s).
    */
+  @ApiOperation({ summary: 'Recepção de eventos de comentários da Meta' })
   @Post()
   @HttpCode(HttpStatus.OK)
   receive(

@@ -1,10 +1,14 @@
 import { Controller, Get, Param, Res } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiParam } from '@nestjs/swagger';
 import { Public } from '../../shared/decorators/public.decorator';
 import type { Response } from 'express';
 
+@ApiTags('Deep Link')
 @Public()
 @Controller('app')
 export class DeepLinkController {
+  @ApiOperation({ summary: 'Redirect para abrir oferta no app mobile (Instagram Stories)' })
+  @ApiParam({ name: 'id', type: String, description: 'ID da oferta' })
   @Get('offer/:id')
   redirectToApp(@Param('id') id: string, @Res() res: Response): void {
     const appScheme = `zehofertasapp://offer/${id}`;

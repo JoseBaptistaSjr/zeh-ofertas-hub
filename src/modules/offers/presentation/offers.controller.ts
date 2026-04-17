@@ -1,5 +1,6 @@
 import { BadRequestException, Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, NotFoundException, Param, ParseEnumPipe, ParseIntPipe, ParseUUIDPipe, Patch, Post, Query, Redirect, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import { ApiTags, ApiBearerAuth, ApiOperation, ApiQuery, ApiParam } from '@nestjs/swagger';
 import { CacheInterceptor, CacheTTL, CACHE_MANAGER } from '@nestjs/cache-manager';
 import type { Cache } from 'cache-manager';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -33,6 +34,7 @@ import { PublishReelDto } from '../application/dto/publish-reel.dto';
 import { GeminiCaptionService } from '../../instagram/application/gemini-caption.service';
 import { ReelsQueueService } from '../../instagram/application/reels-queue.service';
 
+@ApiTags('Offers')
 @Controller('offers')
 export class OffersController {
   constructor(
@@ -67,6 +69,8 @@ export class OffersController {
     }
   }
 
+  @ApiOperation({ summary: 'Criar oferta' })
+  @ApiBearerAuth('JWT')
   @Post()
   @HttpCode(HttpStatus.CREATED)
   async create(@Body() dto: CreateOfferDto) {
@@ -75,6 +79,17 @@ export class OffersController {
     return result;
   }
 
+  @ApiOperation({ summary: 'Listar ofertas com filtros e paginação' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'category', required: false, enum: ['TECH', 'HOME', 'SMARTPHONES', 'AUDIO', 'BEAUTY', 'OTHER'] })
+  @ApiQuery({ name: 'store', required: false, enum: ['SHOPEE', 'AMAZON', 'MERCADO_LIVRE', 'MAGALU', 'OUTROS'] })
+  @ApiQuery({ name: 'status', required: false, enum: ['ACTIVE', 'INACTIVE', 'EXPIRED', 'PENDING'] })
+  @ApiQuery({ name: 'search', required: false, type: String })
+  @ApiQuery({ name: 'isFeatured', required: false, type: Boolean })
+  @ApiQuery({ name: 'origin', required: false, enum: ['app'] })
+  @ApiQuery({ name: 'publishTarget', required: false, enum: ['APP_ONLY', 'INSTAGRAM', 'BOTH'] })
+  @ApiQuery({ name: 'orderByClicks', required: false, enum: ['asc', 'desc'] })
   @Public()
   @Get()
   @HttpCode(HttpStatus.OK)
@@ -84,12 +99,16 @@ export class OffersController {
     return this.listOffersUseCase.execute(dto);
   }
 
+  @ApiOperation({ summary: 'Listar IDs de lotes de importação distintos' })
+  @ApiBearerAuth('JWT')
   @Get('batches')
   @HttpCode(HttpStatus.OK)
   async batches(): Promise<string[]> {
     return this.getImportBatchesUseCase.execute();
   }
 
+  @ApiOperation({ summary: 'Analytics de ofertas (total, por loja, por status, top cliques)' })
+  @ApiBearerAuth('JWT')
   @Get('analytics')
   @HttpCode(HttpStatus.OK)
   async analytics(
@@ -98,6 +117,9 @@ export class OffersController {
     return this.getAnalyticsUseCase.execute(publishTarget);
   }
 
+  @ApiOperation({ summary: 'Verificar status de publicação do Reel' })
+  @ApiBearerAuth('JWT')
+  @ApiParam({ name: 'queueId', type: String, format: 'uuid' })
   @Get('reel-status/:queueId')
   @HttpCode(HttpStatus.OK)
   async getReelStatus(
@@ -117,6 +139,8 @@ export class OffersController {
     };
   }
 
+  @ApiOperation({ summary: 'Importar ofertas via CSV genérico (multipart, campo "file")' })
+  @ApiBearerAuth('JWT')
   @Post('import/csv')
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(FileInterceptor('file'))
@@ -126,6 +150,9 @@ export class OffersController {
     return result;
   }
 
+  @ApiOperation({ summary: 'Remover ofertas sem cliques mais antigas que N horas' })
+  @ApiBearerAuth('JWT')
+  @ApiQuery({ name: 'hours', required: false, type: Number })
   @Post('cleanup')
   @HttpCode(HttpStatus.OK)
   async cleanup(
@@ -136,6 +163,8 @@ export class OffersController {
     return result;
   }
 
+  @ApiOperation({ summary: 'Excluir múltiplas ofertas por ID' })
+  @ApiBearerAuth('JWT')
   @Post('bulk-delete')
   @HttpCode(HttpStatus.OK)
   async bulkDelete(@Body() dto: BulkDeleteOffersDto): Promise<{ deleted: number }> {
@@ -144,6 +173,8 @@ export class OffersController {
     return result;
   }
 
+  @ApiOperation({ summary: 'Importar CSV nativo Shopee Afiliados (multipart, campo "file")' })
+  @ApiBearerAuth('JWT')
   @Post('import/shopee-csv')
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(FileInterceptor('file'))
@@ -153,6 +184,8 @@ export class OffersController {
     return result;
   }
 
+  @ApiOperation({ summary: 'Desfazer última importação em lote' })
+  @ApiBearerAuth('JWT')
   @Post('import/rollback')
   @HttpCode(HttpStatus.OK)
   async rollbackImport(): Promise<RollbackImportResult> {
@@ -161,12 +194,17 @@ export class OffersController {
     return result;
   }
 
+  @ApiOperation({ summary: 'Duplicar oferta existente' })
+  @ApiBearerAuth('JWT')
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @Post(':id/duplicate')
   @HttpCode(HttpStatus.CREATED)
   async duplicate(@Param('id', ParseUUIDPipe) id: string): Promise<Offer> {
     return this.duplicateOfferUseCase.execute(id);
   }
 
+  @ApiOperation({ summary: 'Reportar oferta expirada (público, 3 req/min)' })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @Public()
   @Post(':id/report')
   @HttpCode(HttpStatus.OK)
@@ -178,6 +216,8 @@ export class OffersController {
     return { message: 'Denúncia registrada' };
   }
 
+  @ApiOperation({ summary: 'Buscar oferta por ID' })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @Public()
   @Get(':id')
   @HttpCode(HttpStatus.OK)
@@ -185,6 +225,9 @@ export class OffersController {
     return this.getOfferByIdUseCase.execute(id);
   }
 
+  @ApiOperation({ summary: 'Categorizar oferta automaticamente via Gemini' })
+  @ApiBearerAuth('JWT')
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @Post(':id/categorize')
   @HttpCode(HttpStatus.OK)
   async categorize(
@@ -193,6 +236,9 @@ export class OffersController {
     return this.categorizeOfferUseCase.execute(id);
   }
 
+  @ApiOperation({ summary: 'Atualizar oferta' })
+  @ApiBearerAuth('JWT')
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @Patch(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   async update(
@@ -203,6 +249,9 @@ export class OffersController {
     await this.clearOffersCache();
   }
 
+  @ApiOperation({ summary: 'Excluir oferta' })
+  @ApiBearerAuth('JWT')
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   async delete(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
@@ -210,12 +259,18 @@ export class OffersController {
     await this.clearOffersCache();
   }
 
+  @ApiOperation({ summary: 'Publicar oferta (webhook Make.com)' })
+  @ApiBearerAuth('JWT')
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @Post(':id/publish')
   @HttpCode(HttpStatus.NO_CONTENT)
   async publish(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     await this.publishOfferUseCase.execute(id);
   }
 
+  @ApiOperation({ summary: 'Enfileirar publicação de Reel no Instagram' })
+  @ApiBearerAuth('JWT')
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @Post(':id/publish-reel')
   @HttpCode(HttpStatus.CREATED)
   async publishReel(
@@ -258,6 +313,9 @@ export class OffersController {
     };
   }
 
+  @ApiOperation({ summary: 'Registrar data de publicação da oferta' })
+  @ApiBearerAuth('JWT')
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @Patch(':id/mark-published')
   @HttpCode(HttpStatus.OK)
   async markPublished(@Param('id', ParseUUIDPipe) id: string): Promise<Offer> {
@@ -266,6 +324,8 @@ export class OffersController {
     return result;
   }
 
+  @ApiOperation({ summary: 'Registrar clique e redirecionar para link de afiliado' })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @Public()
   @Get(':id/track')
   @Redirect()

@@ -31,7 +31,8 @@
       "Bash(node -e \"const p=require\\(''./node_modules/@nestjs/cache-manager/package.json''\\); console.log\\(''@nestjs/cache-manager'', p.version\\)\")",
       "Bash(node -e \"const p=require\\(''./node_modules/cache-manager-redis-yet/package.json''\\); console.log\\(''cache-manager-redis-yet'', p.version\\)\")",
       "Bash(node -e \"const {createCache} = require\\(''''cache-manager''''\\); const c = createCache\\({ttl: 1000}\\); console.log\\(Object.getOwnPropertyNames\\(Object.getPrototypeOf\\(c\\)\\)\\)\")",
-      "Bash(npx jest:*)"
+      "Bash(npx jest:*)",
+      "Bash(node -e \"require\\('@nestjs/swagger'\\); console.log\\('ok'\\)\")"
     ]
   }
 }

@@ -47,6 +47,9 @@ Este não é um simples catálogo de produtos. É um **ecossistema de automaçã
 - **Backup automático** diário (3AM) exporta todas as tabelas como JSON para R2
 - **Renovação automática** do token Meta a cada 30 dias via OAuth
 
+### Documentação
+- **Swagger/OpenAPI** — documentação interativa em `/api/docs` com autenticação JWT integrada, filtro por tag e persistência de token entre recarregamentos
+
 ### Segurança
 - JWT com guards globais + `@Public()` para rotas abertas
 - `@SkipThrottle()` nos webhooks e health check
@@ -149,7 +152,8 @@ npm run start:dev
 ```
 
 O dashboard estará em `http://localhost:3000/dashboard/`  
-A API em `http://localhost:3000/`
+A API em `http://localhost:3000/`  
+Documentação da API (Swagger) em `http://localhost:3000/api/docs`
 
 ### Subir tudo com Docker (app + banco + redis)
 
