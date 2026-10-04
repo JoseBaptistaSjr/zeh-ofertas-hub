@@ -1,8 +1,3 @@
-# Salva backup
-copy .gitignore .gitignore.bak
-
-# Recria limpo
-@"
 # compiled output
 /dist
 /node_modules
@@ -63,4 +58,9 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
 # Force track dashboard
 !dashboard/
-"@ | Set-Content .gitignore -Encoding UTF8
+
+# Vídeos temporários do LocalVideoStorageService (strategy alternativa ao R2)
+temp-reels/
+
+# Configuração local do Claude Code (permissões e caminhos da máquina de cada dev)
+.claude/settings.local.json
