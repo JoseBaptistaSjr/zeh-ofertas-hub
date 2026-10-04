@@ -12,16 +12,33 @@ export class BackupService {
   private readonly bucketName: string | null = null;
   private readonly r2Enabled: boolean = false;
 
-  private readonly TABLES = ['users', 'offers', 'publish_queue', 'app_config'];
+  // Lista fixa (nunca vinda de input): os nomes entram direto no SQL.
+  private readonly TABLES = [
+    'users',
+    'offers',
+    'wishlist',
+    'publish_queue',
+    'app_config',
+  ];
 
   constructor(
     @InjectDataSource() private readonly dataSource: DataSource,
     private readonly config: ConfigService,
   ) {
-    const accountId       = config.get<string>('R2_ACCOUNT_ID');
-    const accessKeyId     = config.get<string>('R2_ACCESS_KEY_ID');
+    const accountId = config.get<string>('R2_ACCOUNT_ID');
+    const accessKeyId = config.get<string>('R2_ACCESS_KEY_ID');
     const secretAccessKey = config.get<string>('R2_SECRET_ACCESS_KEY');
-    const bucketName      = config.get<string>('R2_BUCKET_NAME');
+    // Bucket PRÓPRIO e privado: o dump contém hashes de senha e push tokens.
+    // Nunca reutilizar R2_BUCKET_NAME, que é servido publicamente (R2_PUBLIC_DOMAIN).
+    const bucketName = config.get<string>('R2_BACKUP_BUCKET_NAME');
+    const publicBucket = config.get<string>('R2_BUCKET_NAME');
+
+    if (bucketName && bucketName === publicBucket) {
+      this.logger.error(
+        'R2_BACKUP_BUCKET_NAME is the public video bucket (R2_BUCKET_NAME) — backup disabled to avoid exposing the dump',
+      );
+      return;
+    }
 
     if (accountId && accessKeyId && secretAccessKey && bucketName) {
       this.s3 = new S3Client({
@@ -33,7 +50,9 @@ export class BackupService {
       this.bucketName = bucketName;
       this.r2Enabled = true;
     } else {
-      this.logger.warn('R2 not fully configured — backup will be skipped');
+      this.logger.warn(
+        'R2 backup bucket not configured (R2_BACKUP_BUCKET_NAME) — backup will be skipped',
+      );
     }
   }
 
@@ -60,19 +79,23 @@ export class BackupService {
         dump[table] = rows;
         this.logger.log(`Dumped table ${table}: ${rows.length} rows`);
       } catch (err) {
-        this.logger.warn(`Could not dump table ${table}: ${(err as Error).message}`);
+        this.logger.warn(
+          `Could not dump table ${table}: ${(err as Error).message}`,
+        );
         dump[table] = [];
       }
     }
 
     const body = JSON.stringify(dump, null, 2);
 
-    await this.s3.send(new PutObjectCommand({
-      Bucket: this.bucketName,
-      Key: key,
-      Body: body,
-      ContentType: 'application/json',
-    }));
+    await this.s3.send(
+      new PutObjectCommand({
+        Bucket: this.bucketName,
+        Key: key,
+        Body: body,
+        ContentType: 'application/json',
+      }),
+    );
 
     this.logger.log(`Backup uploaded to R2: ${key}`);
 
