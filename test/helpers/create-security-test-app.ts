@@ -20,10 +20,15 @@ import { DeepLinkController } from '../../src/infrastructure/deep-link/deep-link
 import { HealthController } from '../../src/infrastructure/health/health.controller';
 import { AutoPublishController } from '../../src/modules/instagram/presentation/auto-publish.controller';
 import { ShopeeController } from '../../src/modules/integrations/shopee/shopee.controller';
+import { WebhooksController } from '../../src/modules/instagram/presentation/webhooks.controller';
+import { MetaSignatureGuard } from '../../src/modules/instagram/presentation/guards/meta-signature.guard';
+import { CommentReplyService } from '../../src/modules/instagram/application/comment-reply.service';
 import { UsersService } from '../../src/modules/users/users.service';
 import { UserRole } from '../../src/modules/users/domain/user-role.enum';
 
 export const TEST_JWT_SECRET = 'e2e-test-secret-'.padEnd(64, 'x');
+export const TEST_META_APP_SECRET = 'e2e-meta-app-secret';
+export const TEST_WEBHOOK_VERIFY_TOKEN = 'e2e-verify-token';
 
 export const TEST_USERS = {
   admin: { id: randomUUID(), email: 'admin@zeh.test', role: UserRole.ADMIN },
@@ -32,6 +37,7 @@ export const TEST_USERS = {
 
 export interface ISecurityTestApp {
   app: INestApplication<App>;
+  commentReply: { processWebhookPayload: jest.Mock };
   tokenFor: (user: { id: string; email: string; role?: UserRole }) => string;
 }
 
@@ -59,7 +65,13 @@ export async function createSecurityTestApp(): Promise<ISecurityTestApp> {
       ConfigModule.forRoot({
         isGlobal: true,
         ignoreEnvFile: true,
-        load: [() => ({ JWT_SECRET: TEST_JWT_SECRET })],
+        load: [
+          () => ({
+            JWT_SECRET: TEST_JWT_SECRET,
+            META_APP_SECRET: TEST_META_APP_SECRET,
+            WEBHOOK_VERIFY_TOKEN: TEST_WEBHOOK_VERIFY_TOKEN,
+          }),
+        ],
       }),
       PassportModule,
       JwtModule.register({
@@ -78,9 +90,17 @@ export async function createSecurityTestApp(): Promise<ISecurityTestApp> {
       HealthController,
       AutoPublishController,
       ShopeeController,
+      WebhooksController,
     ],
     providers: [
       JwtStrategy,
+      MetaSignatureGuard,
+      {
+        provide: CommentReplyService,
+        useValue: {
+          processWebhookPayload: jest.fn().mockResolvedValue(undefined),
+        },
+      },
       // Mesma ordem do AppModule: autentica, depois autoriza
       { provide: APP_GUARD, useClass: JwtAuthGuard },
       { provide: APP_GUARD, useClass: RolesGuard },
@@ -113,7 +133,10 @@ export async function createSecurityTestApp(): Promise<ISecurityTestApp> {
     .useMocker((token) => (token === Object ? undefined : autoMock()))
     .compile();
 
-  const app = moduleRef.createNestApplication<INestApplication<App>>();
+  // rawBody igual ao main.ts: a assinatura do webhook é calculada sobre os bytes brutos
+  const app = moduleRef.createNestApplication<INestApplication<App>>({
+    rawBody: true,
+  });
   // Mesmo ValidationPipe do main.ts
   app.useGlobalPipes(
     new ValidationPipe({
@@ -128,5 +151,5 @@ export async function createSecurityTestApp(): Promise<ISecurityTestApp> {
   const tokenFor = (user: { id: string; email: string; role?: UserRole }) =>
     jwt.sign({ sub: user.id, email: user.email, role: user.role });
 
-  return { app, tokenFor };
+  return { app, tokenFor, commentReply: moduleRef.get(CommentReplyService) };
 }

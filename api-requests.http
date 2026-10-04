@@ -286,10 +286,14 @@ Authorization: Bearer {{token}}
 # ===========================================================
 
 ### Handshake de verificação (Meta envia isso automaticamente)
-GET {{baseUrl}}/webhooks/instagram?hub.mode=subscribe&hub.verify_token=ofertasdozeh_secreto_123&hub.challenge=123456789
+GET {{baseUrl}}/webhooks/instagram?hub.mode=subscribe&hub.verify_token={{$dotenv WEBHOOK_VERIFY_TOKEN}}&hub.challenge=123456789
 
 ###
 ### Simular webhook de comentário (testar localmente)
+### Sem o header X-Hub-Signature-256 válido a API responde 401. O REST Client não calcula HMAC;
+### para testar com assinatura, salve o corpo abaixo em body.json e use:
+###   SIG="sha256=$(openssl dgst -sha256 -hmac "$META_APP_SECRET" -r < body.json | cut -d' ' -f1)"
+###   curl -H 'Content-Type: application/json' -H "X-Hub-Signature-256: $SIG" --data-binary @body.json http://localhost:3000/webhooks/instagram
 POST {{baseUrl}}/webhooks/instagram
 Content-Type: application/json
 
