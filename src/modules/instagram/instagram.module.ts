@@ -14,15 +14,16 @@ import { AutoPublishController } from './presentation/auto-publish.controller';
 import { CommentReplyService } from './application/comment-reply.service';
 import { AutoPublishService } from './application/auto-publish.service';
 import { TokenManagerService } from './application/token-manager.service';
-import { MetaSignatureGuard } from './presentation/guards/meta-signature.guard';
 
 @Module({
   imports: [HttpModule, TypeOrmModule.forFeature([PublishQueueSchema])],
   controllers: [WebhooksController, AutoPublishController],
   providers: [
+    // useExisting: a mesma instância atende pelo token e pela classe
+    // (useClass criava um segundo cliente S3)
     {
       provide: VIDEO_STORAGE,
-      useClass: CloudflareR2VideoStorageService,
+      useExisting: CloudflareR2VideoStorageService,
     },
     CloudflareR2VideoStorageService,
     LocalVideoStorageService,
@@ -33,7 +34,6 @@ import { MetaSignatureGuard } from './presentation/guards/meta-signature.guard';
     CommentReplyService,
     AutoPublishService,
     TokenManagerService,
-    MetaSignatureGuard,
   ],
   exports: [
     VIDEO_STORAGE,
