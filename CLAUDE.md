@@ -12,7 +12,7 @@ O objetivo é centralizar produtos com desconto de múltiplas fontes, permitindo
 
 - **Stack principal:** NestJS 11 · TypeScript 5.7 · Node.js (ES2023)
 - **Padrão arquitetural:** Clean Architecture com módulos NestJS
-- **Fase atual:** Scaffolding inicial — estrutura de domínio em construção
+- **Fase atual:** revisão para portfólio — segurança (P1) concluída, modo demo e setup local reproduzível; vitrine roda localmente
 
 ---
 
@@ -25,6 +25,7 @@ O objetivo é centralizar produtos com desconto de múltiplas fontes, permitindo
 - **`users`** — repositório de usuários, consumido internamente pelo módulo auth. Sem endpoints HTTP públicos. Campo `role` (`UserRole`: `USER` | `ADMIN`, default `USER`).
 - **`auth`** — autenticação JWT + autorização por papel. Endpoints públicos (`@Public()`): `POST /auth/login` e `POST /auth/register` → `{ accessToken }` (register sempre cria `USER`). `GET /auth/me` → `{ id, email, name, role }` e `PATCH /auth/push-token` aceitam `USER` e `ADMIN`. Token válido por `JWT_EXPIRES_IN` (padrão 7d). **Guards globais, nesta ordem:** `JwtAuthGuard` (autentica; `JwtStrategy` relê o usuário e o papel do banco a cada request) → `RolesGuard` (autoriza). **Negar por padrão:** toda rota sem `@Public()` exige `ADMIN`, a menos que declare `@Roles(UserRole.USER, UserRole.ADMIN)` (hoje: wishlist, `/auth/me`, `/auth/push-token`). O `role` no payload do JWT é só informativo.
 - **`instagram`** — Motor de Reels automatizado para publicação no Instagram via Graph API. Composto por: `PublishQueueSchema` (fila de publicação com status: PENDING_UPLOAD → UPLOADING → PROCESSING_AT_META → PUBLISHED/FAILED), `CloudflareR2VideoStorageService` (storage temporário de vídeos via Strategy Pattern), `InstagramApiService` (Graph API: criar container, poll status, publicar Reel, responder comentários, DM), `GeminiCaptionService` (geração de legendas virais via Gemini 2.5 Flash), `ReelsQueueService` (enfileiramento de vídeos), `PublishSchedulerService` (@Interval 30s: processa upload → poll → publish), `AutoPublishService` (Maestro: @Cron 4h busca ofertas inéditas com vídeo e enfileira automaticamente), `WebhooksController` (recebe eventos de comentários da Meta, @Public; o POST só é aceito com `X-Hub-Signature-256` válido, verificado pelo `MetaSignatureGuard` com HMAC-SHA256 do corpo bruto e `META_APP_SECRET`), `CommentReplyService` (filtra "quero", busca oferta via meta_post_id, responde com link por DM + fallback público). Endpoints: `POST /offers/:id/publish-reel`, `GET /offers/reel-status/:queueId`, `POST /instagram/publish/force`, `GET/POST /webhooks/instagram`.
+- **Dashboard** (`dashboard/`, Vanilla JS) — servido pela própria API em `/dashboard` via `ServeStaticModule`. O login exige papel `ADMIN` (consulta `/auth/me`). `config.js` usa a mesma origem quando servido pela API.
 - **`tools`** — utilitários de extração de metadados. Endpoints `POST /tools/extract-image` e `POST /tools/extract-image-batch` (1 a 20 links) extraem og:image e preço via schema.org (Googlebot fallback) de links da Shopee. Exigem `ADMIN`. **Proteção contra SSRF:** só aceitam `https` em hosts da allowlist (`src/modules/tools/application/url-allowlist.ts`: `shopee.com.br`, `www.shopee.com.br`, `s.shopee.com.br`), validado no DTO (400) e de novo no service; redirects são seguidos manualmente com cada salto revalidado; resposta limitada a 5 MB. Resultados ficam no `CACHE_MANAGER` (Redis) com TTL de 6 h para sucesso e 10 min para falha.
 
 ---
@@ -122,11 +123,15 @@ npm run test:cov
 npm run test:e2e
 ```
 
-### Docker (a configurar)
+### Docker
 
 ```bash
-# Subir todos os serviços (app + banco + cache)
-docker compose up -d
+# Subir banco e cache (desenvolvimento local com npm run start:dev)
+# --wait: só retorna quando o Postgres passa no healthcheck (antes disso o psql falha)
+docker compose up -d --wait db redis
+
+# Subir também a API em container (Dockerfile multi-stage, node:22-slim)
+docker compose up -d --build app
 
 # Rebuild forçado após mudanças no Dockerfile
 docker compose up -d --build
@@ -134,11 +139,14 @@ docker compose up -d --build
 # Ver logs em tempo real
 docker compose logs -f app
 
-# Derrubar todos os containers e volumes
+# Derrubar os containers (mantém os dados)
+docker compose down
+
+# Derrubar containers E volumes (APAGA o banco local — operação destrutiva)
 docker compose down -v
 ```
 
-### Banco de Dados (a configurar)
+### Banco de Dados
 
 > **AVISO — Padrão obrigatório de migrations:**
 >
@@ -148,8 +156,14 @@ docker compose down -v
 > - Toda alteração de schema deve ser revisada e aplicada manualmente pelo desenvolvedor.
 
 ```bash
-# Seed de dados iniciais
-npm run seed
+# Aplicar todas as migrations em ordem (todas são idempotentes; rodar de novo é seguro)
+for f in $(ls src/infrastructure/database/migrations/*.sql | grep -v rollback | sort); do
+  docker compose exec -T db psql -v ON_ERROR_STOP=1 -U zeh -d zeh_ofertas < "$f"
+done
+
+# Seeds
+npm run seed:admin       # cria ou promove o admin do .env (ADMIN_EMAIL / ADMIN_PASSWORD)
+npm run seed:app-offers  # 25 ofertas de exemplo (idempotente)
 ```
 
 ---
@@ -306,6 +320,8 @@ A infraestrutura de produção é gerenciada via **Blueprint do Render.com** (`r
 - `[2026-10]` **Proteção contra SSRF no scraper** (`/tools/*`): antes, o servidor fazia `GET` em qualquer URL recebida, seguindo até 5 redirects, o que permitia alcançar serviços internos (metadata da cloud, Redis, Postgres). Agora há allowlist exata de hosts da Shopee, redirects seguidos manualmente com revalidação a cada salto e limite de tamanho da resposta. O cache em `Map` sem limite foi trocado pelo `CACHE_MANAGER` com TTL.
 - `[2026-10]` **Backup em bucket R2 separado e privado** (`R2_BACKUP_BUCKET_NAME`): o dump diário (com hashes de senha e push tokens) ia para o bucket dos vídeos, servido publicamente via `R2_PUBLIC_DOMAIN`. Sem a variável o backup é pulado; se ela apontar para o bucket público, o backup é recusado. A tabela `wishlist` passou a entrar no dump.
 - `[2026-10]` **Modo demo: integrações externas opcionais.** A API sobe sem nenhuma key real (antes, R2, Instagram e Gemini lançavam erro no construtor e impediam o boot). Cada integração sem configuração fica desligada, avisa no boot quais variáveis faltam e, ao ser usada, lança `IntegrationDisabledError` (`src/shared/integrations/`), que o `IntegrationDisabledFilter` global transforma em **503** com a lista de variáveis. Crons e schedulers que dependem dela simplesmente não rodam. Gemini sem key cai no fallback (categoria `OTHER`, legenda padrão). Padrão para integrações novas: `findMissingEnv` no construtor, `isEnabled` e `assertEnabled()` no início de cada método que chama a API externa.
+- `[2026-10]` **Setup local reproduzível**: `Dockerfile` multi-stage (o `docker-compose.yml` já o referenciava, mas ele não existia), dashboard servido em `/dashboard`, rota "Hello World" e e2e boilerplate removidos. O `LocalVideoStorageService` (strategy alternativa ao R2) deixou de ser instanciado no boot, onde criava a pasta `temp-reels` mesmo sem uso — o que quebrava o container sem permissão de escrita.
+- `[2026-10]` **Correção da migration `1710250500000-create-publish-queue-table`** (e do rollback): os arquivos continham o comando PowerShell que os gerou (`@" ... "@ | Set-Content ...`) e nunca rodavam como SQL. Foram removidas só essas linhas; o SQL é o mesmo. Exceção consciente à regra de não editar migrations: o arquivo nunca pôde ser aplicado como estava.
 - `[YYYY-MM]` _(placeholder)_ — adicione aqui outras decisões conforme forem tomadas.
 
 ---
