@@ -358,11 +358,24 @@ Authorization: Bearer {{token}}
 # TOOLS — Extração de metadados
 # ===========================================================
 
-### Extrair imagem e preço de um link da Shopee
+### Extrair imagem e preço de um link da Shopee (ADMIN)
+### Só aceita https em shopee.com.br, www.shopee.com.br ou s.shopee.com.br; qualquer outro link → 400.
 POST {{baseUrl}}/tools/extract-image
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
   "link": "https://shopee.com.br/product/1601726530/23498785532"
+}
+
+###
+### Extrair em lote (ADMIN) — de 1 a 20 links, todos da allowlist
+POST {{baseUrl}}/tools/extract-image-batch
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "links": [
+    "https://shopee.com.br/product/1601726530/23498785532"
+  ]
 }
