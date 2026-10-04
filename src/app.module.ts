@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
+import { join } from 'path';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { CacheModule } from '@nestjs/cache-manager';
+import { ServeStaticModule } from '@nestjs/serve-static';
 import { redisStore } from 'cache-manager-redis-yet';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { OffersModule } from './modules/offers';
@@ -74,6 +76,12 @@ import { IntegrationDisabledFilter } from './shared/filters/integration-disabled
 
         return { ttl: 60000 };
       },
+    }),
+    // Dashboard administrativo (Vanilla JS) servido pela própria API em /dashboard.
+    // Os arquivos são públicos; os dados exigem login (JWT de ADMIN).
+    ServeStaticModule.forRoot({
+      rootPath: join(__dirname, '..', 'dashboard'),
+      serveRoot: '/dashboard',
     }),
     OffersModule,
     UsersModule,
