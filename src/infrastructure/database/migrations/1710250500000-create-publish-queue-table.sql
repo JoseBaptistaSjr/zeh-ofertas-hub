@@ -1,7 +1,6 @@
 -- Migration: create publish_queue table
 -- Timestamp: 1710250500000
 
-@"
 CREATE TABLE IF NOT EXISTS publish_queue (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   offer_id        UUID NOT NULL REFERENCES offers(id) ON DELETE CASCADE,
@@ -18,4 +17,3 @@ CREATE TABLE IF NOT EXISTS publish_queue (
 
 CREATE INDEX IF NOT EXISTS idx_publish_queue_status ON publish_queue (status);
 CREATE INDEX IF NOT EXISTS idx_publish_queue_offer_id ON publish_queue (offer_id);
-"@ | Set-Content src/infrastructure/database/migrations/1710250500000-create-publish-queue-table.sql -Encoding UTF8

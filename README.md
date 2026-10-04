@@ -117,50 +117,65 @@ Este não é um simples catálogo de produtos. É um **ecossistema de automaçã
 
 ## 🚀 Como Rodar Localmente
 
+O projeto roda **sem nenhuma key de terceiros** (modo demo): API, dashboard, Swagger e ofertas de exemplo funcionam com só o banco. Instagram, Shopee, Gemini, Make e Cloudflare R2 ficam desligados até você preencher as variáveis deles. A API avisa no boot o que falta e responde `503` a quem tentar usar uma integração desligada.
+
 ### Pré-requisitos
-- Node.js 18+
+- Node.js 20.18+
 - Docker e Docker Compose
 
 ### Setup
 
 ```bash
-# 1. Clone o repositório
+# 1. Clone e instale
 git clone https://github.com/JoseBaptistaSjr/zeh-ofertas-hub.git
 cd zeh-ofertas-hub
-
-# 2. Instale dependências
 npm install
 
-# 3. Configure variáveis de ambiente
+# 2. Configure o ambiente
 cp .env.example .env
-# Edite o .env com suas credenciais
+# Preencha no .env: JWT_SECRET (openssl rand -hex 32) e ADMIN_PASSWORD (12+ caracteres).
+# Se a porta 5432 já estiver em uso, troque DB_PORT (ex.: 5434).
 
-# 4. Suba o banco e Redis
-docker compose up -d db redis
+# 3. Suba Postgres e Redis (--wait só retorna quando o banco aceita conexões)
+docker compose up -d --wait db redis
 
-# 5. Rode as migrations
-docker compose exec -T db psql -U zeh -d zeh_ofertas \
-  -f src/infrastructure/database/migrations/0000000000000-init-database.sql
+# 4. Aplique as migrations (SQL manual, em ordem; todas são idempotentes)
+for f in $(ls src/infrastructure/database/migrations/*.sql | grep -v rollback | sort); do
+  docker compose exec -T db psql -v ON_ERROR_STOP=1 -U zeh -d zeh_ofertas < "$f"
+done
 
-# 6. Crie o admin
+# 5. Crie o admin (ADMIN_EMAIL / ADMIN_PASSWORD do .env) e as ofertas de exemplo
 npm run seed:admin
-
-# 7. Popule com ofertas de demonstração
 npm run seed:app-offers
 
-# 8. Inicie o servidor
+# 6. Inicie a API
 npm run start:dev
 ```
 
-O dashboard estará em `http://localhost:3000/dashboard/`  
-A API em `http://localhost:3000/`  
-Documentação da API (Swagger) em `http://localhost:3000/api/docs`
+| O quê | Onde |
+|---|---|
+| Dashboard administrativo | http://localhost:3000/dashboard/ (login com o admin do `.env`) |
+| Documentação da API (Swagger) | http://localhost:3000/api/docs |
+| Healthcheck | http://localhost:3000/health |
 
-### Subir tudo com Docker (app + banco + redis)
+> Os comandos `psql` usam o usuário e o banco padrão do `.env.example` (`zeh` / `zeh_ofertas`). Se mudou `DB_USER` ou `DB_NAME`, ajuste-os.
+
+### Subir a API também no Docker
+
+Depois dos passos 1 a 5:
 
 ```bash
-docker compose up -d --build
+docker compose up -d --build app
 docker compose logs -f app
+```
+
+Dentro do compose a API acessa o banco e o Redis pelo nome do serviço (`db`, `redis`); isso já está configurado no `docker-compose.yml`.
+
+### Testes
+
+```bash
+npm test          # unitários
+npm run test:e2e  # e2e de segurança e modo demo (sem banco: controllers e guards reais, resto mockado)
 ```
 
 ---
@@ -169,7 +184,7 @@ docker compose logs -f app
 
 ```
 src/
-├── app.module.ts
+├── app.module.ts                # Guards globais (JWT → papel), filtro 503, dashboard em /dashboard
 ├── main.ts
 ├── infrastructure/
 │   ├── database/
@@ -186,7 +201,10 @@ src/
 │   ├── tools/                   # Scraper (og:image, preço, schema.org)
 │   └── wishlist/                # Favoritos com toggle e hidratação TypeORM
 └── shared/
-    └── decorators/              # @Public(), @SkipThrottle()
+    ├── config/                  # Validação do .env no boot
+    ├── decorators/              # @Public(), @Roles()
+    ├── filters/                 # Integração desligada → 503
+    └── integrations/            # IntegrationDisabledError (modo demo)
 dashboard/
 ├── index.html                   # Dashboard principal
 ├── login.html
@@ -202,21 +220,22 @@ dashboard/
 
 ## 📊 Variáveis de Ambiente
 
-Veja `.env.example` para a lista completa. As principais:
+O `.env.example` é dividido em **mínimo para rodar** e **integrações opcionais**, e cada variável tem um comentário.
 
-| Variável | Descrição |
-|----------|-----------|
-| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | PostgreSQL |
-| `JWT_SECRET` | Chave para tokens JWT |
-| `GEMINI_API_KEY` | Google Gemini (categorização + legendas) |
-| `META_ACCESS_TOKEN` | Instagram Graph API (long-lived page token) |
-| `INSTAGRAM_ACCOUNT_ID` | ID da conta Business do Instagram |
-| `WEBHOOK_VERIFY_TOKEN` | Verificação de webhooks Meta |
-| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Cloudflare R2 |
-| `R2_BUCKET_NAME`, `R2_PUBLIC_DOMAIN` | Bucket e domínio público R2 |
-| `SHOPEE_APP_ID`, `SHOPEE_SECRET` | Shopee Affiliate API |
-| `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET` | OAuth renovação token Meta |
-| `REDIS_URL` | Cache Redis |
+| Variável | Obrigatória | Descrição |
+|----------|:-:|-----------|
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | ✅ | PostgreSQL |
+| `JWT_SECRET` | ✅ | 32+ caracteres; a API não sobe sem ele |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | ✅ (seed) | Admin criado/promovido por `npm run seed:admin` |
+| `REDIS_URL` | — | Cache; sem ele, cache em memória |
+| `GEMINI_API_KEY` | — | Categorização e legendas (sem ela: `OTHER` e legenda padrão) |
+| `SHOPEE_APP_ID`, `SHOPEE_SECRET` | — | Shopee Afiliados (garimpo e sincronização) |
+| `MAKE_WEBHOOK_URL`, `MAKE_WEBHOOK_API_KEY` | — | Publicação manual via Make |
+| `INSTAGRAM_ACCOUNT_ID`, `META_ACCESS_TOKEN` | — | Instagram Graph API (Reels e respostas a comentários) |
+| `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET` | — | Renovação automática do token da Meta |
+| `WEBHOOK_VERIFY_TOKEN`, `META_APP_SECRET` | — (prod: ✅ `META_APP_SECRET`) | Handshake e assinatura HMAC dos webhooks |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_DOMAIN` | — | Cloudflare R2 para os vídeos dos Reels (bucket público) |
+| `R2_BACKUP_BUCKET_NAME` | — | Bucket **privado e separado** para o backup diário |
 
 ---
 
@@ -227,7 +246,9 @@ npm run start:dev        # Servidor em modo watch
 npm run build            # Build de produção
 npm run lint             # ESLint com autofix
 npm run format           # Prettier
-npm run seed:admin       # Cria usuário admin
+npm test                 # Testes unitários
+npm run test:e2e         # Testes e2e (sem banco)
+npm run seed:admin       # Cria ou promove o admin do .env
 npm run seed:offers      # 20 ofertas curadas (apaga existentes)
 npm run seed:app-offers  # 25 ofertas para app mobile (idempotente)
 ```

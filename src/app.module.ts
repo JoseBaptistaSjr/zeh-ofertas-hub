@@ -1,12 +1,12 @@
 import { Module } from '@nestjs/common';
+import { join } from 'path';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { CacheModule } from '@nestjs/cache-manager';
+import { ServeStaticModule } from '@nestjs/serve-static';
 import { redisStore } from 'cache-manager-redis-yet';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
 import { OffersModule } from './modules/offers';
 import { UsersModule } from './modules/users/users.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -77,6 +77,12 @@ import { IntegrationDisabledFilter } from './shared/filters/integration-disabled
         return { ttl: 60000 };
       },
     }),
+    // Dashboard administrativo (Vanilla JS) servido pela própria API em /dashboard.
+    // Os arquivos são públicos; os dados exigem login (JWT de ADMIN).
+    ServeStaticModule.forRoot({
+      rootPath: join(__dirname, '..', 'dashboard'),
+      serveRoot: '/dashboard',
+    }),
     OffersModule,
     UsersModule,
     AuthModule,
@@ -88,9 +94,7 @@ import { IntegrationDisabledFilter } from './shared/filters/integration-disabled
     DeepLinkModule,
     WishlistModule,
   ],
-  controllers: [AppController],
   providers: [
-    AppService,
     // Ordem importa: autentica (JWT) antes de autorizar (papel).
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
