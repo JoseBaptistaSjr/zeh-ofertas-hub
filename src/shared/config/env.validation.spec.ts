@@ -27,4 +27,27 @@ describe('validateEnv', () => {
       validateEnv({ JWT_SECRET: strongSecret, NODE_ENV: 'prod' }),
     ).toThrow(/NODE_ENV/);
   });
+
+  describe('META_APP_SECRET', () => {
+    it('should be required in production', () => {
+      expect(() =>
+        validateEnv({ JWT_SECRET: strongSecret, NODE_ENV: 'production' }),
+      ).toThrow(/META_APP_SECRET/);
+    });
+
+    it('should be accepted in production when set', () => {
+      const config = {
+        JWT_SECRET: strongSecret,
+        NODE_ENV: 'production',
+        META_APP_SECRET: 'abc123',
+      };
+      expect(validateEnv(config)).toBe(config);
+    });
+
+    it('should be optional outside production', () => {
+      expect(() =>
+        validateEnv({ JWT_SECRET: strongSecret, NODE_ENV: 'development' }),
+      ).not.toThrow();
+    });
+  });
 });

@@ -1,10 +1,12 @@
 import { plainToInstance } from 'class-transformer';
 import {
   IsIn,
+  IsNotEmpty,
   IsNotIn,
   IsOptional,
   IsString,
   MinLength,
+  ValidateIf,
   validateSync,
 } from 'class-validator';
 
@@ -25,6 +27,16 @@ class EnvironmentVariables {
     message: 'JWT_SECRET ainda está com o valor de exemplo do .env.example',
   })
   JWT_SECRET: string;
+
+  // App Secret do app da Meta: assina os webhooks do Instagram.
+  // Obrigatório em produção; fora dela, sem ele o webhook só recusa tudo.
+  @ValidateIf((env: EnvironmentVariables) => env.NODE_ENV === 'production')
+  @IsString()
+  @IsNotEmpty({
+    message:
+      'META_APP_SECRET é obrigatório em produção (assinatura dos webhooks)',
+  })
+  META_APP_SECRET?: string;
 }
 
 /**

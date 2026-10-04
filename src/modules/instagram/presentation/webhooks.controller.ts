@@ -1,9 +1,23 @@
-import { Controller, Get, Post, Query, Body, Res, Logger, ForbiddenException, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Query,
+  Body,
+  Res,
+  Logger,
+  ForbiddenException,
+  HttpCode,
+  HttpStatus,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import { SkipThrottle } from '@nestjs/throttler';
 import { Public } from '../../../shared/decorators/public.decorator.js';
 import { CommentReplyService } from '../application/comment-reply.service.js';
+import { MetaSignatureGuard } from './guards/meta-signature.guard.js';
+import type { IMetaWebhookPayload } from '../domain/meta-webhook-payload.interface.js';
 import type { Response } from 'express';
 
 @ApiTags('Instagram')
@@ -18,9 +32,14 @@ export class WebhooksController {
     private readonly configService: ConfigService,
     private readonly commentReplyService: CommentReplyService,
   ) {
-    this.verifyToken = this.configService.get<string>('WEBHOOK_VERIFY_TOKEN', '');
+    this.verifyToken = this.configService.get<string>(
+      'WEBHOOK_VERIFY_TOKEN',
+      '',
+    );
     if (!this.verifyToken) {
-      this.logger.warn('WEBHOOK_VERIFY_TOKEN not set — webhook verification will fail');
+      this.logger.warn(
+        'WEBHOOK_VERIFY_TOKEN not set — webhook verification will fail',
+      );
     }
   }
 
@@ -36,7 +55,9 @@ export class WebhooksController {
     @Query('hub.challenge') challenge: string,
     @Res() res: Response,
   ): void {
-    this.logger.log(`Webhook verify: mode=${mode}, token=${verifyToken ? '***' : 'empty'}`);
+    this.logger.log(
+      `Webhook verify: mode=${mode}, token=${verifyToken ? '***' : 'empty'}`,
+    );
 
     if (mode === 'subscribe' && verifyToken === this.verifyToken) {
       this.logger.log('Webhook verified successfully');
@@ -51,20 +72,19 @@ export class WebhooksController {
   /**
    * Recepção de eventos — Meta envia POST quando alguém comenta.
    * DEVE retornar 200 imediatamente (Meta dá timeout em 20s).
+   * Rota pública, mas só aceita corpos assinados pela Meta (MetaSignatureGuard).
    */
   @ApiOperation({ summary: 'Recepção de eventos de comentários da Meta' })
   @Post()
+  @UseGuards(MetaSignatureGuard)
   @HttpCode(HttpStatus.OK)
-  receive(
-    @Body() body: any,
-    @Res() res: Response,
-  ): void {
+  receive(@Body() body: IMetaWebhookPayload, @Res() res: Response): void {
     // Responde 200 IMEDIATAMENTE — Meta precisa disso rápido
     res.status(200).send('EVENT_RECEIVED');
 
     // Fire and forget — não bloqueia a resposta
     this.commentReplyService
       .processWebhookPayload(body)
-      .catch(err => this.logger.error('Webhook processing failed', err));
+      .catch((err) => this.logger.error('Webhook processing failed', err));
   }
 }

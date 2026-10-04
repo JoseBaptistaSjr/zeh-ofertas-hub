@@ -3,6 +3,7 @@ import { DataSource } from 'typeorm';
 import { InstagramApiService } from '../infrastructure/api/instagram-api.service.js';
 import { PublishQueueSchema } from '../infrastructure/persistence/publish-queue.schema.js';
 import { OfferSchema } from '../../offers/infrastructure/persistence/offer.schema.js';
+import type { IMetaWebhookPayload } from '../domain/meta-webhook-payload.interface.js';
 
 @Injectable()
 export class CommentReplyService {
@@ -13,7 +14,7 @@ export class CommentReplyService {
     private readonly instagramApi: InstagramApiService,
   ) {}
 
-  async processWebhookPayload(payload: any): Promise<void> {
+  async processWebhookPayload(payload: IMetaWebhookPayload): Promise<void> {
     // Navegação segura com optional chaining
     const value = payload?.entry?.[0]?.changes?.[0]?.value;
     if (!value) {
@@ -27,11 +28,15 @@ export class CommentReplyService {
     const username: string | undefined = value.from?.username;
 
     if (!text || !commentId || !mediaId) {
-      this.logger.debug('Webhook missing text, commentId or mediaId — ignoring');
+      this.logger.debug(
+        'Webhook missing text, commentId or mediaId — ignoring',
+      );
       return;
     }
 
-    this.logger.log(`Comment from @${username || 'unknown'}: "${text}" on media ${mediaId}`);
+    this.logger.log(
+      `Comment from @${username || 'unknown'}: "${text}" on media ${mediaId}`,
+    );
 
     // REGRA 1: Filtro de intenção — só responde se contém "quero"
     if (!text.toLowerCase().includes('quero')) {
@@ -58,7 +63,9 @@ export class CommentReplyService {
     });
 
     if (!offer || !offer.link) {
-      this.logger.warn(`Offer not found or has no link for offerId ${queueEntry.offerId}`);
+      this.logger.warn(
+        `Offer not found or has no link for offerId ${queueEntry.offerId}`,
+      );
       return;
     }
 
@@ -82,7 +89,10 @@ export class CommentReplyService {
         // DM falhou — responde publicamente COM o link como fallback
         this.logger.warn('DM failed, sending link in public reply as fallback');
         try {
-          await this.instagramApi.replyToComment(commentId, publicFallbackMessage);
+          await this.instagramApi.replyToComment(
+            commentId,
+            publicFallbackMessage,
+          );
         } catch {
           // Se o público já foi enviado (sem link), pelo menos algo chegou
         }
@@ -92,7 +102,9 @@ export class CommentReplyService {
         `Replied to @${username} on media ${mediaId} — public: ${publicResult.status}, DM: ${privateResult.status}`,
       );
     } catch (err) {
-      this.logger.error(`Failed to reply: ${err instanceof Error ? err.message : err}`);
+      this.logger.error(
+        `Failed to reply: ${err instanceof Error ? err.message : err}`,
+      );
     }
   }
 }
