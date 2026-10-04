@@ -15,6 +15,13 @@ export class CommentReplyService {
   ) {}
 
   async processWebhookPayload(payload: IMetaWebhookPayload): Promise<void> {
+    if (!this.instagramApi.isEnabled) {
+      this.logger.warn(
+        'Webhook recebido, mas o Instagram está desligado (modo demo) — ignorando',
+      );
+      return;
+    }
+
     // Navegação segura com optional chaining
     const value = payload?.entry?.[0]?.changes?.[0]?.value;
     if (!value) {

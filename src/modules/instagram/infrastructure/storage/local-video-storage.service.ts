@@ -8,6 +8,7 @@ import { IVideoStorage } from '../../domain/video-storage.interface';
 
 @Injectable()
 export class LocalVideoStorageService implements IVideoStorage {
+  readonly isEnabled = true;
   private readonly logger = new Logger(LocalVideoStorageService.name);
   private readonly storageDir: string;
   private readonly appUrl: string;

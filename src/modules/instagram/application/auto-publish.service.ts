@@ -15,8 +15,21 @@ export class AutoPublishService {
     private readonly geminiCaption: GeminiCaptionService,
   ) {}
 
+  /** Disparo manual (POST /instagram/publish/force): 503 se a publicação estiver desligada. */
+  async runNow(): Promise<void> {
+    this.reelsQueue.assertPublishingEnabled();
+    await this.handleCron();
+  }
+
   @Cron(process.env.PUBLISH_CRON_EXPRESSION || '0 */4 * * *')
   async handleCron(): Promise<void> {
+    if (!this.reelsQueue.isPublishingEnabled()) {
+      this.logger.debug(
+        'Maestro: publicação de Reels desligada (modo demo) — pulando',
+      );
+      return;
+    }
+
     try {
       this.logger.log('Maestro: buscando oferta inédita para publicar...');
 
