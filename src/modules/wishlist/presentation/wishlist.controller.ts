@@ -8,11 +8,20 @@ import {
   HttpStatus,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth, ApiOperation, ApiParam } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+} from '@nestjs/swagger';
 import { WishlistService } from '../wishlist.service';
+import { Roles } from '../../../shared/decorators/roles.decorator';
+import { UserRole } from '../../users/domain/user-role.enum';
+import { IAuthenticatedUser } from '../../auth/domain/jwt-payload.interface';
 
 @ApiTags('Wishlist')
 @ApiBearerAuth('JWT')
+@Roles(UserRole.USER, UserRole.ADMIN)
 @Controller('wishlist')
 export class WishlistController {
   constructor(private readonly wishlistService: WishlistService) {}
@@ -23,7 +32,7 @@ export class WishlistController {
   @HttpCode(HttpStatus.OK)
   async toggle(
     @Param('offerId', ParseUUIDPipe) offerId: string,
-    @Req() req: any,
+    @Req() req: { user: IAuthenticatedUser },
   ): Promise<{ isFavorite: boolean }> {
     const userId = req.user.userId;
     return this.wishlistService.toggleFavorite(userId, offerId);
@@ -32,7 +41,7 @@ export class WishlistController {
   @ApiOperation({ summary: 'Listar ofertas favoritadas (hidratadas)' })
   @Get()
   @HttpCode(HttpStatus.OK)
-  async getWishlist(@Req() req: any): Promise<any[]> {
+  async getWishlist(@Req() req: { user: IAuthenticatedUser }): Promise<any[]> {
     const userId = req.user.userId;
     return this.wishlistService.getUserWishlist(userId);
   }
@@ -40,7 +49,9 @@ export class WishlistController {
   @ApiOperation({ summary: 'Listar IDs das ofertas favoritadas' })
   @Get('ids')
   @HttpCode(HttpStatus.OK)
-  async getFavoriteIds(@Req() req: any): Promise<{ ids: string[] }> {
+  async getFavoriteIds(
+    @Req() req: { user: IAuthenticatedUser },
+  ): Promise<{ ids: string[] }> {
     const userId = req.user.userId;
     const ids = await this.wishlistService.getUserFavoriteIds(userId);
     return { ids };
@@ -52,10 +63,13 @@ export class WishlistController {
   @HttpCode(HttpStatus.OK)
   async check(
     @Param('offerId', ParseUUIDPipe) offerId: string,
-    @Req() req: any,
+    @Req() req: { user: IAuthenticatedUser },
   ): Promise<{ isFavorite: boolean }> {
     const userId = req.user.userId;
-    const isFavorite = await this.wishlistService.isOfferFavorited(userId, offerId);
+    const isFavorite = await this.wishlistService.isOfferFavorited(
+      userId,
+      offerId,
+    );
     return { isFavorite };
   }
 }

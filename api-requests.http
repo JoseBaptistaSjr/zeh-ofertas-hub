@@ -10,17 +10,20 @@
 # ===========================================================
 
 ### Login (pública) — retorna accessToken
+### Credenciais lidas do .env (ADMIN_EMAIL / ADMIN_PASSWORD), as mesmas do npm run seed:admin.
+### Rotas sem @Public nem @Roles(USER) exigem papel ADMIN; USER recebe 403.
 # @name login
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
-  "email": "admin@zeh.com",
-  "password": "admin123"
+  "email": "{{$dotenv ADMIN_EMAIL}}",
+  "password": "{{$dotenv ADMIN_PASSWORD}}"
 }
 
 ###
-### Registro (pública) — cria usuário e retorna accessToken
+### Registro (pública) — cria usuário com papel USER e retorna accessToken
+### Enviar "role" no body é rejeitado com 400.
 POST {{baseUrl}}/auth/register
 Content-Type: application/json
 
@@ -41,7 +44,7 @@ Content-Type: application/json
 }
 
 ###
-### Perfil do usuário autenticado
+### Perfil do usuário autenticado — { id, email, name, role }
 GET {{baseUrl}}/auth/me
 Authorization: Bearer {{token}}
 

@@ -1,9 +1,15 @@
-import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { UsersService } from '../../users/users.service';
 import { User } from '../../users/domain/user.entity';
 import { RegisterDto } from './dto/register.dto';
+import { IJwtPayload } from '../domain/jwt-payload.interface';
+import { UserRole } from '../../users/domain/user-role.enum';
 
 @Injectable()
 export class AuthService {
@@ -12,7 +18,10 @@ export class AuthService {
     private readonly jwtService: JwtService,
   ) {}
 
-  async validateUser(email: string, password: string): Promise<Omit<User, 'password'> | null> {
+  async validateUser(
+    email: string,
+    password: string,
+  ): Promise<Omit<User, 'password'> | null> {
     const user = await this.usersService.findByEmail(email);
 
     if (!user) {
@@ -29,14 +38,21 @@ export class AuthService {
     return result;
   }
 
-  async login(email: string, password: string): Promise<{ accessToken: string }> {
+  async login(
+    email: string,
+    password: string,
+  ): Promise<{ accessToken: string }> {
     const user = await this.validateUser(email, password);
 
     if (!user) {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    const payload = { sub: user.id, email: user.email };
+    const payload: IJwtPayload = {
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+    };
     const accessToken = this.jwtService.sign(payload);
 
     return { accessToken };
@@ -54,9 +70,14 @@ export class AuthService {
       email: dto.email,
       password: hashedPassword,
       name: dto.name ?? null,
+      role: UserRole.USER,
     });
 
-    const payload = { sub: user.id, email: user.email };
+    const payload: IJwtPayload = {
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+    };
     const accessToken = this.jwtService.sign(payload);
 
     return { accessToken };
