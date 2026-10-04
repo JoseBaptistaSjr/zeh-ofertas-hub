@@ -5,8 +5,6 @@ import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { CacheModule } from '@nestjs/cache-manager';
 import { redisStore } from 'cache-manager-redis-yet';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
 import { OffersModule } from './modules/offers';
 import { UsersModule } from './modules/users/users.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -88,9 +86,7 @@ import { IntegrationDisabledFilter } from './shared/filters/integration-disabled
     DeepLinkModule,
     WishlistModule,
   ],
-  controllers: [AppController],
   providers: [
-    AppService,
     // Ordem importa: autentica (JWT) antes de autorizar (papel).
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
