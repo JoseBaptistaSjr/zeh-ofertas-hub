@@ -1,5 +1,6 @@
 import { EntitySchema } from 'typeorm';
 import { User } from '../../domain/user.entity';
+import { UserRole } from '../../domain/user-role.enum';
 
 export const UserSchema = new EntitySchema<User>({
   name: 'User',
@@ -27,6 +28,13 @@ export const UserSchema = new EntitySchema<User>({
       length: 255,
       name: 'name',
       nullable: true,
+    },
+    role: {
+      type: 'varchar',
+      length: 20,
+      enum: UserRole,
+      nullable: false,
+      default: UserRole.USER,
     },
     pushToken: {
       type: 'varchar',

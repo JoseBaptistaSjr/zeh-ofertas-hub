@@ -18,6 +18,7 @@ import { DatabaseModule } from './infrastructure/database/database.module';
 import { DeepLinkModule } from './infrastructure/deep-link/deep-link.module';
 import { WishlistModule } from './modules/wishlist';
 import { JwtAuthGuard } from './modules/auth/infrastructure/guards/jwt-auth.guard';
+import { RolesGuard } from './modules/auth/infrastructure/guards/roles.guard';
 
 @Module({
   imports: [
@@ -41,10 +42,12 @@ import { JwtAuthGuard } from './modules/auth/infrastructure/guards/jwt-auth.guar
           config.get('NODE_ENV') === 'development' ? ['error', 'warn'] : false,
       }),
     }),
-    ThrottlerModule.forRoot([{
-      ttl: 60000,
-      limit: 60,
-    }]),
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60000,
+        limit: 60,
+      },
+    ]),
     CacheModule.registerAsync({
       isGlobal: true,
       imports: [ConfigModule],
@@ -60,7 +63,10 @@ import { JwtAuthGuard } from './modules/auth/infrastructure/guards/jwt-auth.guar
             });
             return { store };
           } catch (err) {
-            console.warn('Redis unavailable, falling back to in-memory cache:', (err as Error).message);
+            console.warn(
+              'Redis unavailable, falling back to in-memory cache:',
+              (err as Error).message,
+            );
             return { ttl: 60000 };
           }
         }
@@ -82,7 +88,9 @@ import { JwtAuthGuard } from './modules/auth/infrastructure/guards/jwt-auth.guar
   controllers: [AppController],
   providers: [
     AppService,
+    // Ordem importa: autentica (JWT) antes de autorizar (papel).
     { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
   ],
 })
