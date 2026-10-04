@@ -20,6 +20,8 @@ export class TokenManagerService {
    */
   @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
   async handleTokenRefresh(): Promise<void> {
+    if (!this.instagramApi.isEnabled) return; // modo demo: não há token para renovar
+
     try {
       // Busca última data de refresh no banco
       const rows = await this.dataSource.query(

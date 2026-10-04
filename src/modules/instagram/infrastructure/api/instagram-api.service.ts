@@ -1,30 +1,46 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
+import {
+  findMissingEnv,
+  IntegrationDisabledError,
+} from '../../../../shared/integrations/integration-disabled.error';
+
+const INSTAGRAM_ENV = ['INSTAGRAM_ACCOUNT_ID', 'META_ACCESS_TOKEN'] as const;
 import { AxiosError } from 'axios';
 
 @Injectable()
 export class InstagramApiService {
   private readonly logger = new Logger(InstagramApiService.name);
   private readonly BASE_URL = 'https://graph.facebook.com/v25.0';
-  private readonly accountId: string;
-  private accessToken: string;
+  private readonly accountId: string = '';
+  private accessToken: string = '';
+  private readonly missingEnv: string[];
 
   constructor(
     private readonly httpService: HttpService,
     private readonly config: ConfigService,
   ) {
-    const accountId = this.config.get<string>('INSTAGRAM_ACCOUNT_ID');
-    const accessToken = this.config.get<string>('META_ACCESS_TOKEN');
-
-    if (!accountId || !accessToken) {
-      throw new Error(
-        'INSTAGRAM_ACCOUNT_ID and META_ACCESS_TOKEN must be defined in .env',
+    this.missingEnv = findMissingEnv(this.config, INSTAGRAM_ENV);
+    if (this.missingEnv.length > 0) {
+      this.logger.warn(
+        `Instagram desligado (modo demo): defina ${this.missingEnv.join(', ')} para publicar Reels e responder comentários`,
       );
+      return;
     }
 
-    this.accountId = accountId;
-    this.accessToken = accessToken;
+    this.accountId = this.config.getOrThrow<string>('INSTAGRAM_ACCOUNT_ID');
+    this.accessToken = this.config.getOrThrow<string>('META_ACCESS_TOKEN');
+  }
+
+  get isEnabled(): boolean {
+    return this.missingEnv.length === 0;
+  }
+
+  private assertEnabled(): void {
+    if (!this.isEnabled) {
+      throw new IntegrationDisabledError('Instagram', this.missingEnv);
+    }
   }
 
   /**
@@ -32,6 +48,7 @@ export class InstagramApiService {
    * Retorna o creation_id usado nas etapas seguintes.
    */
   async createReelContainer(videoUrl: string, caption: string): Promise<string> {
+    this.assertEnabled();
     const url = `${this.BASE_URL}/${this.accountId}/media`;
     try {
       const { data } = await this.httpService.axiosRef.post(url, null, {
@@ -57,6 +74,7 @@ export class InstagramApiService {
   async checkContainerStatus(
     creationId: string,
   ): Promise<{ statusCode: string; errorMessage?: string }> {
+    this.assertEnabled();
     const url = `${this.BASE_URL}/${creationId}`;
     try {
       const { data } = await this.httpService.axiosRef.get(url, {
@@ -81,6 +99,7 @@ export class InstagramApiService {
    * Retorna o ID final da postagem publicada.
    */
   async publishReel(creationId: string): Promise<string> {
+    this.assertEnabled();
     const url = `${this.BASE_URL}/${this.accountId}/media_publish`;
     try {
       const { data } = await this.httpService.axiosRef.post(url, null, {
@@ -101,6 +120,7 @@ export class InstagramApiService {
    * Responde a um comentário no Instagram via Graph API.
    */
   async replyToComment(commentId: string, message: string): Promise<void> {
+    this.assertEnabled();
     try {
       await this.httpService.axiosRef.post(
         `${this.BASE_URL}/${commentId}/replies`,
@@ -125,6 +145,7 @@ export class InstagramApiService {
    * Requer permissão pages_messaging — pode falhar se não aprovada.
    */
   async sendPrivateReply(commentId: string, message: string): Promise<void> {
+    this.assertEnabled();
     try {
       await this.httpService.axiosRef.post(
         `${this.BASE_URL}/${commentId}/private_replies`,
@@ -149,6 +170,7 @@ export class InstagramApiService {
    * Retorna o novo token ou null se falhar.
    */
   async refreshLongLivedToken(): Promise<string | null> {
+    this.assertEnabled();
     const clientId = this.config.get<string>('FACEBOOK_CLIENT_ID');
     const clientSecret = this.config.get<string>('FACEBOOK_CLIENT_SECRET');
 

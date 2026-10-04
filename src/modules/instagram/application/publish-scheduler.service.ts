@@ -20,6 +20,9 @@ export class PublishSchedulerService {
 
   @Interval(30000)
   async processQueue(): Promise<void> {
+    // Modo demo: sem Instagram/R2 não há o que processar
+    if (!this.instagramApi.isEnabled || !this.videoStorage.isEnabled) return;
+
     try {
       await this.processUploads();
       await this.processPublishing();

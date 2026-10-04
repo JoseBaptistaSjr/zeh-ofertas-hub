@@ -1,8 +1,15 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
+import { ConfigService } from '@nestjs/config';
 import { firstValueFrom } from 'rxjs';
 import type { IOffersRepository } from '../../domain/offers-repository.interface';
 import { OFFERS_REPOSITORY } from '../../domain/offers-repository.interface';
+import {
+  findMissingEnv,
+  IntegrationDisabledError,
+} from '../../../../shared/integrations/integration-disabled.error';
+
+const MAKE_ENV = ['MAKE_WEBHOOK_URL', 'MAKE_WEBHOOK_API_KEY'] as const;
 
 @Injectable()
 export class PublishOfferUseCase {
@@ -10,6 +17,7 @@ export class PublishOfferUseCase {
     @Inject(OFFERS_REPOSITORY)
     private readonly offersRepository: IOffersRepository,
     private readonly httpService: HttpService,
+    private readonly config: ConfigService,
   ) {}
 
   async execute(id: string): Promise<void> {
@@ -19,10 +27,18 @@ export class PublishOfferUseCase {
       throw new NotFoundException('Offer not found');
     }
 
+    const missing = findMissingEnv(this.config, MAKE_ENV);
+    if (missing.length > 0) {
+      throw new IntegrationDisabledError(
+        'Make (webhook de publicação)',
+        missing,
+      );
+    }
+
     try {
       await firstValueFrom(
         this.httpService.post(
-          process.env.MAKE_WEBHOOK_URL!,
+          this.config.getOrThrow<string>('MAKE_WEBHOOK_URL'),
           {
             title: offer.title,
             discountedPrice: offer.discountedPrice,
@@ -30,11 +46,13 @@ export class PublishOfferUseCase {
             imageUrl: offer.imageUrl,
             link: offer.link,
             store: offer.store,
-            trackingUrl: `${process.env.APP_URL}/offers/${offer.id}/track`,
+            trackingUrl: `${this.config.get<string>('APP_URL', 'http://localhost:3000')}/offers/${offer.id}/track`,
           },
           {
             headers: {
-              'x-make-apikey': process.env.MAKE_WEBHOOK_API_KEY,
+              'x-make-apikey': this.config.getOrThrow<string>(
+                'MAKE_WEBHOOK_API_KEY',
+              ),
             },
           },
         ),

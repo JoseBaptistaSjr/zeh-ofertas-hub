@@ -1,6 +1,9 @@
 export const VIDEO_STORAGE = Symbol('VIDEO_STORAGE');
 
 export interface IVideoStorage {
+  /** false quando o storage não está configurado neste ambiente (modo demo). */
+  readonly isEnabled: boolean;
+
   /**
    * Downloads a video from the given URL, stores it locally, and returns
    * its full public URL (e.g. https://app.com/temp-reels/filename.mp4)

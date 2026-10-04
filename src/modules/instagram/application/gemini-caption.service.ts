@@ -14,11 +14,13 @@ export class GeminiCaptionService {
     private readonly httpService: HttpService,
     private readonly config: ConfigService,
   ) {
-    const key = this.config.get<string>('GEMINI_API_KEY');
-    if (!key) {
-      throw new Error('GEMINI_API_KEY must be defined in .env');
+    // Sem key, não há chamada ao Gemini: usa a legenda de fallback (modo demo)
+    this.apiKey = this.config.get<string>('GEMINI_API_KEY', '').trim();
+    if (!this.apiKey) {
+      this.logger.warn(
+        'Gemini desligado (modo demo): defina GEMINI_API_KEY; legendas usarão o texto padrão',
+      );
     }
-    this.apiKey = key;
   }
 
   async generateReelCaption(
@@ -27,6 +29,10 @@ export class GeminiCaptionService {
     newPrice: number,
     affiliateLink: string,
   ): Promise<string> {
+    if (!this.apiKey) {
+      return this.buildFallback(productName, oldPrice, newPrice, affiliateLink);
+    }
+
     const systemPrompt = `Você é um copywriter viral especializado em Instagram Reels de ofertas e promoções.
 
 REGRAS ABSOLUTAS:

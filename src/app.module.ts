@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { CacheModule } from '@nestjs/cache-manager';
@@ -20,6 +20,7 @@ import { WishlistModule } from './modules/wishlist';
 import { JwtAuthGuard } from './modules/auth/infrastructure/guards/jwt-auth.guard';
 import { RolesGuard } from './modules/auth/infrastructure/guards/roles.guard';
 import { validateEnv } from './shared/config/env.validation';
+import { IntegrationDisabledFilter } from './shared/filters/integration-disabled.filter';
 
 @Module({
   imports: [
@@ -94,6 +95,7 @@ import { validateEnv } from './shared/config/env.validation';
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_FILTER, useClass: IntegrationDisabledFilter },
   ],
 })
 export class AppModule {}

@@ -4,30 +4,44 @@ import { HttpService } from '@nestjs/axios';
 import { S3Client, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { Upload } from '@aws-sdk/lib-storage';
 import { IVideoStorage } from '../../domain/video-storage.interface';
+import {
+  findMissingEnv,
+  IntegrationDisabledError,
+} from '../../../../shared/integrations/integration-disabled.error';
+
+const R2_ENV = [
+  'R2_ACCOUNT_ID',
+  'R2_ACCESS_KEY_ID',
+  'R2_SECRET_ACCESS_KEY',
+  'R2_BUCKET_NAME',
+  'R2_PUBLIC_DOMAIN',
+] as const;
 
 @Injectable()
 export class CloudflareR2VideoStorageService implements IVideoStorage {
   private readonly logger = new Logger(CloudflareR2VideoStorageService.name);
-  private readonly s3: S3Client;
-  private readonly bucketName: string;
-  private readonly publicDomain: string;
+  private readonly s3: S3Client | null = null;
+  private readonly bucketName: string = '';
+  private readonly publicDomain: string = '';
+  private readonly missingEnv: string[];
 
   constructor(
     private readonly config: ConfigService,
     private readonly httpService: HttpService,
   ) {
-    const accountId       = config.get<string>('R2_ACCOUNT_ID');
-    const accessKeyId     = config.get<string>('R2_ACCESS_KEY_ID');
-    const secretAccessKey = config.get<string>('R2_SECRET_ACCESS_KEY');
-    const bucketName      = config.get<string>('R2_BUCKET_NAME');
-    const publicDomain    = config.get<string>('R2_PUBLIC_DOMAIN');
-
-    if (!accountId || !accessKeyId || !secretAccessKey || !bucketName || !publicDomain) {
-      throw new Error(
-        'Missing Cloudflare R2 configuration. Ensure R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, ' +
-        'R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME, and R2_PUBLIC_DOMAIN are defined in .env',
+    this.missingEnv = findMissingEnv(config, R2_ENV);
+    if (this.missingEnv.length > 0) {
+      this.logger.warn(
+        `Cloudflare R2 desligado (modo demo): defina ${this.missingEnv.join(', ')} para publicar Reels`,
       );
+      return;
     }
+
+    const accountId = config.getOrThrow<string>('R2_ACCOUNT_ID');
+    const accessKeyId = config.getOrThrow<string>('R2_ACCESS_KEY_ID');
+    const secretAccessKey = config.getOrThrow<string>('R2_SECRET_ACCESS_KEY');
+    const bucketName = config.getOrThrow<string>('R2_BUCKET_NAME');
+    const publicDomain = config.getOrThrow<string>('R2_PUBLIC_DOMAIN');
 
     this.bucketName   = bucketName;
     this.publicDomain = publicDomain;
@@ -40,7 +54,19 @@ export class CloudflareR2VideoStorageService implements IVideoStorage {
     });
   }
 
+  get isEnabled(): boolean {
+    return this.s3 !== null;
+  }
+
+  private client(): S3Client {
+    if (!this.s3) {
+      throw new IntegrationDisabledError('Cloudflare R2', this.missingEnv);
+    }
+    return this.s3;
+  }
+
   async downloadAndStore(sourceUrl: string, filename: string): Promise<string> {
+    const s3 = this.client();
     const safeFilename = `${Date.now()}-${filename.replace(/[^a-zA-Z0-9-_]/g, '')}.mp4`;
 
     const response = await this.httpService.axiosRef.get(sourceUrl, {
@@ -51,7 +77,7 @@ export class CloudflareR2VideoStorageService implements IVideoStorage {
     });
 
     const upload = new Upload({
-      client: this.s3,
+      client: s3,
       params: {
         Bucket: this.bucketName,
         Key: safeFilename,
@@ -68,6 +94,7 @@ export class CloudflareR2VideoStorageService implements IVideoStorage {
   }
 
   async cleanup(filename: string): Promise<void> {
+    if (!this.s3) return;
     try {
       await this.s3.send(new DeleteObjectCommand({
         Bucket: this.bucketName,

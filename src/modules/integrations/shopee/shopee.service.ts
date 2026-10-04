@@ -7,6 +7,12 @@ import { CreateOfferUseCase } from '../../offers/application/use-cases/create-of
 import { OfferStore } from '../../offers/domain/offer-store.enum';
 import { OfferStatus } from '../../offers/domain/offer-status.enum';
 import { SearchShopeeDto, } from './dto/search-shopee.dto';
+import {
+  findMissingEnv,
+  IntegrationDisabledError,
+} from '../../../shared/integrations/integration-disabled.error';
+
+const SHOPEE_ENV = ['SHOPEE_APP_ID', 'SHOPEE_SECRET'] as const;
 
 export interface SyncResult {
   imported: number;
@@ -50,6 +56,7 @@ export class ShopeeService {
   private readonly logger = new Logger(ShopeeService.name);
   private readonly appId: string;
   private readonly secret: string;
+  private readonly missingEnv: string[];
   private readonly apiUrl = 'https://open-api.affiliate.shopee.com.my/graphql';
 
   constructor(
@@ -59,6 +66,18 @@ export class ShopeeService {
   ) {
     this.appId = this.configService.get<string>('SHOPEE_APP_ID', '');
     this.secret = this.configService.get<string>('SHOPEE_SECRET', '');
+    this.missingEnv = findMissingEnv(this.configService, SHOPEE_ENV);
+    if (this.missingEnv.length > 0) {
+      this.logger.warn(
+        `Shopee Afiliados desligado (modo demo): defina ${this.missingEnv.join(', ')} para o garimpo e a sincronização`,
+      );
+    }
+  }
+
+  private assertEnabled(): void {
+    if (this.missingEnv.length > 0) {
+      throw new IntegrationDisabledError('Shopee Afiliados', this.missingEnv);
+    }
   }
 
   private buildAuth(payload: string): Record<string, string> {
@@ -86,6 +105,7 @@ export class ShopeeService {
   }
 
   async syncOffers(keyword?: string, limit = 10): Promise<SyncResult> {
+    this.assertEnabled();
     const batchId = crypto.randomUUID();
     const query = `
       query shopeeOfferV2($input: OfferV2Input!) {
@@ -190,6 +210,7 @@ export class ShopeeService {
   }
 
   async syncProducts(keyword?: string, limit = 10): Promise<SyncResult> {
+    this.assertEnabled();
     const batchId = crypto.randomUUID();
     const query = `
       query productOfferV2($input: ProductOfferV2Input!) {
@@ -263,6 +284,7 @@ export class ShopeeService {
   }
 
   async searchProducts(dto: SearchShopeeDto): Promise<SearchProductsResult> {
+    this.assertEnabled();
     const keyword  = dto.keyword ?? '';
     const limit    = dto.limit ?? 20;
     const page     = dto.page ?? 1;
