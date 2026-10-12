@@ -45,17 +45,66 @@ Este não é um simples catálogo de produtos. É um **ecossistema de automaçã
 - **Cloudflare R2** para storage de vídeos (upload via stream, sem buffer em memória)
 - **Redis Cache** na listagem de ofertas com auto-invalidação em mutations
 - **Rate Limiting** (`@nestjs/throttler`): 60/min global, 5/min login, 3/min register
-- **Backup automático** diário (3AM) exporta todas as tabelas como JSON para R2
+- **Backup automático** diário (3AM) exporta as tabelas como JSON para um bucket R2 **privado e separado** do bucket público dos vídeos
 - **Renovação automática** do token Meta a cada 30 dias via OAuth
+- **Modo demo**: sem as keys de terceiros, cada integração fica desligada e responde `503` dizendo quais variáveis faltam; o resto da API funciona
 
 ### Documentação
 - **Swagger/OpenAPI** — documentação interativa em `/api/docs` com autenticação JWT integrada, filtro por tag e persistência de token entre recarregamentos
 
 ### Segurança
-- JWT com guards globais + `@Public()` para rotas abertas
-- `@SkipThrottle()` nos webhooks e health check
-- Passwords com bcrypt (salt 10)
-- `ParseUUIDPipe` em todos os params de ID
+- **Autenticação e autorização separadas**: `JwtAuthGuard` → `RolesGuard` globais, com **negar por padrão** — toda rota sem `@Public()` exige `ADMIN`, salvo as que declaram `@Roles(USER, ADMIN)`. O papel é relido do banco a cada request (mudar o papel vale na hora; o do token é só informativo)
+- **Webhooks da Meta assinados**: o POST só é aceito com `X-Hub-Signature-256` válido (HMAC-SHA256 do corpo bruto, comparado em tempo constante)
+- **Scraper protegido contra SSRF**: allowlist exata de hosts, redirects seguidos manualmente e revalidados a cada salto, resposta limitada a 5 MB
+- **Configuração validada no boot**: a API não sobe sem `JWT_SECRET` forte; sem segredos ou credenciais fixos no código (o admin vem do `.env`)
+- Rate limiting, bcrypt (salt 10) e `ParseUUIDPipe` em todos os params de ID
+- Cada um desses pontos tem teste e2e — ver [Como desenvolvi](#-como-desenvolvi)
+
+---
+
+## 🧭 Como desenvolvi
+
+Este foi o primeiro projeto completo que construí sozinho: backend, dashboard e [app mobile](https://github.com/JoseBaptistaSjr/zeh-ofertas-app), do primeiro commit (março de 2026) até a revisão para portfólio (outubro de 2026).
+
+### Processo
+
+- **[`CLAUDE.md`](./CLAUDE.md) como fonte da verdade**: convenções de código, mapa de módulos e rotas, regras que não se negociam (migrations só em SQL manual, nunca `synchronize`) e as decisões de arquitetura.
+- **Decisões registradas como ADRs** no próprio `CLAUDE.md`, no formato `[AAAA-MM] Decisão — motivo`, incluindo as que corrigem decisões anteriores.
+- **Uma branch por mudança** (`feature/<nome>`) → PR para `develop` → release para `main`, com conventional commits. O CI roda ESLint, typecheck, build, testes unitários e e2e em Node 20 e 22, e um PR só entra verde.
+- **Migrations SQL manuais e idempotentes**, cada uma com seu `.rollback.sql`.
+
+### Uso de IA
+
+Desenvolvi com o [Claude Code](https://claude.ai/code) como copiloto. O fluxo: descrevo o requisito, ele propõe a estrutura e as interfaces, eu aprovo o design, ele implementa e testa seguindo o `CLAUDE.md`, e eu reviso e mesclo o PR. Mudanças em autenticação, permissões, infraestrutura e variáveis de ambiente têm revisão humana obrigatória.
+
+### Revisão de segurança
+
+Antes de abrir o repositório, revisei o projeto inteiro procurando falhas. Cada achado virou um PR com a correção **e o teste que prova que ela funciona**:
+
+| Achado | Correção | Prova |
+|---|---|---|
+| Qualquer conta criada em `POST /auth/register` tinha acesso administrativo: o JWT autenticava, mas nada autorizava | Papéis `USER`/`ADMIN`, `RolesGuard` global negando por padrão, papel relido do banco | `test/security.e2e-spec.ts`: `USER` recebe 403 em cada rota de admin |
+| O webhook aceitava POST de qualquer origem, então um payload forjado fazia o bot comentar e mandar DM em nome da conta | Assinatura HMAC-SHA256 da Meta verificada sobre o corpo bruto | `test/webhook-signature.e2e-spec.ts`: sem assinatura, assinatura errada ou corpo alterado → 401 |
+| O scraper fazia `GET` em qualquer URL recebida, alcançando serviços internos (SSRF) | Allowlist de hosts, redirects revalidados, limite de resposta | `tools.service.spec.ts`: metadata da cloud e redirect para `127.0.0.1` barrados sem request ao destino; `test/tools-ssrf.e2e-spec.ts`: link interno → 400 |
+| XSS refletido na página pública de deep link | `ParseUUIDPipe` no id e escape na saída | e2e: `/app/offer/<script>` → 400 |
+| Senha do admin fixa no seed e `JWT_SECRET` com valor padrão no código | Admin lido do `.env`; validação de ambiente no boot | `env.validation.spec.ts`: segredo ausente, curto ou igual ao do exemplo impede o boot |
+| Backup com hashes de senha no bucket público dos vídeos | Bucket privado separado; o backup se recusa a usar o público | `backup.service.spec.ts`: nunca envia ao bucket dos vídeos |
+
+### Bugs que os testes encontraram
+
+Escrever os testes que faltavam revelou bugs reais, todos corrigidos com o teste que falhava antes da correção:
+
+- **Pipeline de Reels**: consultas de status que falhavam não contavam como tentativa, então um job podia ficar preso para sempre; a limpeza do R2 apagava a chave errada e os vídeos se acumulavam no bucket; o webhook só lia o primeiro comentário de cada entrega da Meta.
+- **Shopee**: produtos cujo nome vinha em `productName` eram importados sem título. Este apareceu ao tipar as respostas da API.
+- **Setup**: uma migration que nunca rodava (continha o comando PowerShell que a gerou), um `Dockerfile` referenciado mas inexistente e uma pasta temporária que quebrava o container.
+
+### O que eu faria diferente
+
+- **Autorização desde o primeiro endpoint.** Autenticar não é autorizar; o furo mais grave do projeto nasceu dessa confusão.
+- **Testes junto com cada feature**, não depois. O pipeline de Reels passou meses sem teste escondendo três bugs.
+- **Tipar respostas de APIs externas desde o início.** O `any` escondeu o bug da Shopee.
+- **Tratar toda entrada externa como hostil já no design**: webhook, URL a baixar, parâmetro que vai para HTML.
+- **Integrações opcionais desde o começo.** A API não subia sem todas as keys, o que tornou retomar o projeto bem mais difícil do que precisava.
 
 ---
 
@@ -79,8 +128,9 @@ Este não é um simples catálogo de produtos. É um **ecossistema de automaçã
 - Bulk delete · Filtros compostos · Maestro force-publish
 
 ### Infra
-- Docker Compose (PostgreSQL 15 + Redis)
-- Render.com (deploy)
+- Docker Compose (PostgreSQL 15 + Redis + API) · Dockerfile multi-stage
+- Render.com (Blueprint em `render.yaml`)
+- GitHub Actions (lint, typecheck, build, testes e e2e)
 - Cloudflare R2 (video + backup storage)
 - ngrok (webhook testing local)
 
@@ -88,30 +138,32 @@ Este não é um simples catálogo de produtos. É um **ecossistema de automaçã
 
 ## 📡 Endpoints Principais
 
-| Método | Rota | Descrição | Auth |
+| Método | Rota | Descrição | Acesso |
 |--------|------|-----------|------|
 | `GET` | `/offers` | Listagem com filtros e paginação (cached) | Público |
 | `GET` | `/offers/:id` | Detalhe da oferta | Público |
 | `GET` | `/offers/:id/track` | Registra clique e redireciona | Público |
-| `POST` | `/offers` | Criar oferta | JWT |
-| `PATCH` | `/offers/:id` | Editar oferta | JWT |
-| `POST` | `/offers/import/csv` | Importar CSV genérico | JWT |
-| `POST` | `/offers/import/shopee-csv` | Importar CSV nativo Shopee | JWT |
-| `POST` | `/offers/import/rollback` | Desfazer última importação | JWT |
-| `POST` | `/offers/:id/publish-reel` | Enfileirar Reel | JWT |
-| `GET` | `/offers/reel-status/:queueId` | Status do Reel | JWT |
-| `POST` | `/instagram/publish/force` | Forçar Maestro | JWT |
-| `GET/POST` | `/webhooks/instagram` | Meta Webhooks | Público |
+| `POST` | `/offers` | Criar oferta | ADMIN |
+| `PATCH` | `/offers/:id` | Editar oferta | ADMIN |
+| `POST` | `/offers/import/csv` | Importar CSV genérico | ADMIN |
+| `POST` | `/offers/import/shopee-csv` | Importar CSV nativo Shopee | ADMIN |
+| `POST` | `/offers/import/rollback` | Desfazer última importação | ADMIN |
+| `POST` | `/offers/:id/publish-reel` | Enfileirar Reel | ADMIN |
+| `GET` | `/offers/reel-status/:queueId` | Status do Reel | ADMIN |
+| `POST` | `/instagram/publish/force` | Forçar Maestro | ADMIN |
+| `GET/POST` | `/webhooks/instagram` | Meta Webhooks (POST exige assinatura da Meta) | Público |
 | `POST` | `/auth/login` | Login | Público |
-| `POST` | `/auth/register` | Registro | Público |
-| `PATCH` | `/auth/push-token` | Registrar push token Expo | JWT |
-| `GET` | `/auth/me` | Dados do usuário | JWT |
-| `POST` | `/wishlist/:offerId/toggle` | Favoritar/desfavoritar | JWT |
-| `GET` | `/wishlist` | Listar favoritos (hidratados) | JWT |
-| `GET` | `/wishlist/ids` | IDs favoritados | JWT |
-| `GET` | `/wishlist/:offerId/check` | Verificar favorito | JWT |
+| `POST` | `/auth/register` | Registro (sempre cria `USER`) | Público |
+| `PATCH` | `/auth/push-token` | Registrar push token Expo | USER |
+| `GET` | `/auth/me` | Dados do usuário, com o papel | USER |
+| `POST` | `/wishlist/:offerId/toggle` | Favoritar/desfavoritar | USER |
+| `GET` | `/wishlist` | Listar favoritos (hidratados) | USER |
+| `GET` | `/wishlist/ids` | IDs favoritados | USER |
+| `GET` | `/wishlist/:offerId/check` | Verificar favorito | USER |
 | `GET` | `/app/offer/:id` | Deep Link redirect | Público |
 | `GET` | `/health` | Healthcheck | Público |
+
+`USER` = qualquer conta logada (o `ADMIN` também acessa). Toda rota não listada, e qualquer rota nova, exige `ADMIN` por padrão.
 
 ---
 
@@ -174,9 +226,11 @@ Dentro do compose a API acessa o banco e o Redis pelo nome do serviço (`db`, `r
 ### Testes
 
 ```bash
-npm test          # unitários
-npm run test:e2e  # e2e de segurança e modo demo (sem banco: controllers e guards reais, resto mockado)
+npm test          # 103 unitários
+npm run test:e2e  # 46 e2e de segurança e modo demo (sem banco: controllers e guards reais, resto mockado)
 ```
+
+Os e2e não precisam de Postgres nem de migrations: sobem a aplicação Nest com os controllers e guards reais e mockam use cases e repositórios. É o que o CI roda a cada PR.
 
 ---
 
