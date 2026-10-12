@@ -3,7 +3,10 @@ import { DataSource } from 'typeorm';
 import { InstagramApiService } from '../infrastructure/api/instagram-api.service.js';
 import { PublishQueueSchema } from '../infrastructure/persistence/publish-queue.schema.js';
 import { OfferSchema } from '../../offers/infrastructure/persistence/offer.schema.js';
-import type { IMetaWebhookPayload } from '../domain/meta-webhook-payload.interface.js';
+import type {
+  IMetaCommentValue,
+  IMetaWebhookPayload,
+} from '../domain/meta-webhook-payload.interface.js';
 
 @Injectable()
 export class CommentReplyService {
@@ -22,13 +25,30 @@ export class CommentReplyService {
       return;
     }
 
-    // Navegação segura com optional chaining
-    const value = payload?.entry?.[0]?.changes?.[0]?.value;
-    if (!value) {
+    // A Meta pode agrupar vários eventos numa entrega: processa todos,
+    // isolando falhas para um comentário não derrubar os outros
+    const values = (payload?.entry ?? [])
+      .flatMap((entry) => entry.changes ?? [])
+      .map((change) => change.value)
+      .filter((value): value is IMetaCommentValue => !!value);
+
+    if (values.length === 0) {
       this.logger.debug('Webhook payload without changes value — ignoring');
       return;
     }
 
+    for (const value of values) {
+      try {
+        await this.processComment(value);
+      } catch (err) {
+        this.logger.error(
+          `Failed to process comment ${value.id ?? 'unknown'}: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    }
+  }
+
+  private async processComment(value: IMetaCommentValue): Promise<void> {
     const text: string | undefined = value.text;
     const commentId: string | undefined = value.id;
     const mediaId: string | undefined = value.media?.id;
