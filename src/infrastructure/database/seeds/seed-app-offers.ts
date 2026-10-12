@@ -468,5 +468,5 @@ seed()
     process.exit(1);
   })
   .finally(() => {
-    dataSource.destroy();
+    void dataSource.destroy();
   });
