@@ -43,7 +43,7 @@ export class CloudflareR2VideoStorageService implements IVideoStorage {
     const bucketName = config.getOrThrow<string>('R2_BUCKET_NAME');
     const publicDomain = config.getOrThrow<string>('R2_PUBLIC_DOMAIN');
 
-    this.bucketName   = bucketName;
+    this.bucketName = bucketName;
     this.publicDomain = publicDomain;
 
     this.s3 = new S3Client({
@@ -93,14 +93,28 @@ export class CloudflareR2VideoStorageService implements IVideoStorage {
     return `${this.publicDomain}/${safeFilename}`;
   }
 
-  async cleanup(filename: string): Promise<void> {
+  async cleanup(publicUrl: string): Promise<void> {
     if (!this.s3) return;
+
+    // A chave real tem timestamp e extensão (ver downloadAndStore): ela sai
+    // da URL pública, nunca do nome lógico do arquivo
+    const prefix = `${this.publicDomain}/`;
+    if (!publicUrl.startsWith(prefix)) {
+      this.logger.warn(
+        `Not an R2 URL from this bucket, nothing deleted: ${publicUrl}`,
+      );
+      return;
+    }
+    const key = publicUrl.slice(prefix.length);
+
     try {
-      await this.s3.send(new DeleteObjectCommand({
-        Bucket: this.bucketName,
-        Key: filename,
-      }));
-      this.logger.log(`Deleted from R2: ${filename}`);
+      await this.s3.send(
+        new DeleteObjectCommand({
+          Bucket: this.bucketName,
+          Key: key,
+        }),
+      );
+      this.logger.log(`Deleted from R2: ${key}`);
     } catch {
       // Silencioso — arquivo pode já ter sido deletado
     }

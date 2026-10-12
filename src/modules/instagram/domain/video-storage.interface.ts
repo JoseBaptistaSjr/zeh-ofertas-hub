@@ -12,9 +12,11 @@ export interface IVideoStorage {
   downloadAndStore(videoUrl: string, filename: string): Promise<string>;
 
   /**
-   * Deletes a previously stored file. Silent if file does not exist.
+   * Deletes a previously stored file, given the public URL returned by
+   * downloadAndStore (each storage derives its own key from it).
+   * Silent if the file does not exist.
    */
-  cleanup(filename: string): Promise<void>;
+  cleanup(publicUrl: string): Promise<void>;
 
   /**
    * Returns the public URL path to serve the file (e.g. /temp-reels/filename.mp4).
