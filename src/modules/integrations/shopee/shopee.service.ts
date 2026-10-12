@@ -259,6 +259,12 @@ export class ShopeeService {
         try {
           await this.delay(200);
 
+          // O nome vem em itemName (algumas versões da API usam productName)
+          const title = node.itemName ?? node.productName;
+          if (!title) {
+            throw new Error(`Item ${node.itemId} sem nome`);
+          }
+
           // priceMin is in cents
           const discountedPrice = node.priceMin ? node.priceMin / 100 : 0;
           const originalPrice = node.priceMax
@@ -266,7 +272,7 @@ export class ShopeeService {
             : discountedPrice;
 
           await this.createOfferUseCase.execute({
-            title: node.itemName,
+            title,
             discountedPrice,
             originalPrice,
             link: node.offerLink,
