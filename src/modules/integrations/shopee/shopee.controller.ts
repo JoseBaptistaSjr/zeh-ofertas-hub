@@ -1,5 +1,17 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Query } from '@nestjs/common';
-import { ShopeeService, SearchProductsResult, SyncResult } from './shopee.service';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Query,
+} from '@nestjs/common';
+import {
+  ShopeeService,
+  SearchProductsResult,
+  SyncResult,
+} from './shopee.service';
 import { SearchShopeeDto } from './dto/search-shopee.dto';
 import { SyncShopeeDto } from './dto/sync-shopee.dto';
 

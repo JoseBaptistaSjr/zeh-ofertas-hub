@@ -54,7 +54,9 @@ export class ReelsQueueService {
       updatedAt: new Date(),
     });
 
-    this.logger.log(`Enqueued reel for offer ${offerId}, queue ID: ${entry.id}`);
+    this.logger.log(
+      `Enqueued reel for offer ${offerId}, queue ID: ${entry.id}`,
+    );
     return entry.id;
   }
 

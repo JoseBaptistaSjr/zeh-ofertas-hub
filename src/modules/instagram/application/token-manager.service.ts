@@ -24,11 +24,12 @@ export class TokenManagerService {
 
     try {
       // Busca última data de refresh no banco
-      const rows = await this.dataSource.query(
+      const rows = await this.dataSource.query<{ value: string }[]>(
         `SELECT value FROM app_config WHERE key = 'meta_token_last_refresh' LIMIT 1`,
       );
 
-      const lastRefresh = rows?.[0]?.value ? new Date(rows[0].value) : null;
+      const lastValue = rows[0]?.value;
+      const lastRefresh = lastValue ? new Date(lastValue) : null;
       const now = new Date();
       const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
 

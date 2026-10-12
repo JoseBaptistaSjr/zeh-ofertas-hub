@@ -32,7 +32,9 @@ export class ImageValidationScheduler {
         return;
       }
 
-      this.logger.log(`Starting image validation for ${offers.length} offers...`);
+      this.logger.log(
+        `Starting image validation for ${offers.length} offers...`,
+      );
 
       let invalidCount = 0;
 
@@ -41,7 +43,7 @@ export class ImageValidationScheduler {
         const batch = offers.slice(i, i + this.BATCH_SIZE);
 
         const results = await Promise.allSettled(
-          batch.map(offer => this.validateImage(offer)),
+          batch.map((offer) => this.validateImage(offer)),
         );
 
         for (let j = 0; j < results.length; j++) {
@@ -55,22 +57,26 @@ export class ImageValidationScheduler {
               { status: OfferStatus.INACTIVE },
             );
             invalidCount++;
-            this.logger.warn(`Offer "${offer.title}" (${offer.id}) inactivated — broken image`);
+            this.logger.warn(
+              `Offer "${offer.title}" (${offer.id}) inactivated — broken image`,
+            );
           }
         }
 
         // Delay entre lotes pra não sobrecarregar
         if (i + this.BATCH_SIZE < offers.length) {
-          await new Promise(resolve => setTimeout(resolve, 1000));
+          await new Promise((resolve) => setTimeout(resolve, 1000));
         }
       }
 
       this.logger.log(
         `Image validation complete: ${offers.length} checked, ${invalidCount} inactivated`,
       );
-
     } catch (err) {
-      this.logger.error('Image validation failed', err instanceof Error ? err.message : err);
+      this.logger.error(
+        'Image validation failed',
+        err instanceof Error ? err.message : err,
+      );
     }
   }
 
@@ -79,7 +85,10 @@ export class ImageValidationScheduler {
    * Tenta HEAD primeiro (mais leve), fallback pra GET com range se HEAD falhar.
    * Retorna true se válida, false se quebrada.
    */
-  private async validateImage(offer: { id: string; imageUrl?: string | null }): Promise<boolean> {
+  private async validateImage(offer: {
+    id: string;
+    imageUrl?: string | null;
+  }): Promise<boolean> {
     if (!offer.imageUrl) return true; // Sem imagem não é "quebrada"
 
     // Ignora URLs de placeholder ou localhost
@@ -111,7 +120,6 @@ export class ImageValidationScheduler {
 
       // 404, 410, 403 = imagem quebrada ou removida
       return false;
-
     } catch {
       // Timeout, DNS error, connection refused = provavelmente quebrada
       // Mas pode ser temporário — só marca se falhar

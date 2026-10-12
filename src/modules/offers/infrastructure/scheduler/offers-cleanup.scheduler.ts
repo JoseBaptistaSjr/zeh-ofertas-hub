@@ -14,6 +14,8 @@ export class OffersCleanupScheduler {
   async runDailyCleanup(): Promise<void> {
     this.logger.log('Running daily stale offers cleanup...');
     const result = await this.cleanupStaleOffersUseCase.execute(72);
-    this.logger.log(`Cleanup completed. Deleted ${result.deleted} stale offers.`);
+    this.logger.log(
+      `Cleanup completed. Deleted ${result.deleted} stale offers.`,
+    );
   }
 }

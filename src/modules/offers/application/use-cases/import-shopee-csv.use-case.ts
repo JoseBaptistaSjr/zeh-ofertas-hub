@@ -72,15 +72,22 @@ export class ImportShopeeOffersCsvUseCase {
   async execute(buffer: Buffer): Promise<ImportCsvResult> {
     const batchId = crypto.randomUUID();
     const content = buffer.toString('utf-8');
-    const lines = content.split(/\r?\n/).filter(line => line.trim().length > 0);
+    const lines = content
+      .split(/\r?\n/)
+      .filter((line) => line.trim().length > 0);
 
     if (lines.length < 2) {
-      return { imported: 0, failed: 0, errors: ['Empty or invalid CSV file'], batchId };
+      return {
+        imported: 0,
+        failed: 0,
+        errors: ['Empty or invalid CSV file'],
+        batchId,
+      };
     }
 
     // Shopee CSV uses comma separator
     const separator = ',';
-    const headers = parseCsvRow(lines[0], separator).map(h => h.trim());
+    const headers = parseCsvRow(lines[0], separator).map((h) => h.trim());
 
     // Expected headers: Item Id, Item Name, Price, Sales, Shop Name, Commission Rate, Commission, Product Link, Offer Link
     const headerMap: Record<string, number> = {};
@@ -109,12 +116,15 @@ export class ImportShopeeOffersCsvUseCase {
         const offerLink = getField('offer link') || getField('product link');
 
         if (!title || !offerLink) {
-          throw new Error(`Row ${i}: missing required fields (Item Name, Offer Link)`);
+          throw new Error(
+            `Row ${i}: missing required fields (Item Name, Offer Link)`,
+          );
         }
 
         const discountedPrice = parseShopeePrice(priceRaw);
 
-        const category: OfferCategory = await this.geminiService.categorize(title);
+        const category: OfferCategory =
+          await this.geminiService.categorize(title);
 
         const now = new Date();
         const offer = new Offer({
@@ -136,7 +146,9 @@ export class ImportShopeeOffersCsvUseCase {
         imported++;
       } catch (err) {
         failed++;
-        errors.push(err instanceof Error ? err.message : `Row ${i}: unknown error`);
+        errors.push(
+          err instanceof Error ? err.message : `Row ${i}: unknown error`,
+        );
       }
     }
 

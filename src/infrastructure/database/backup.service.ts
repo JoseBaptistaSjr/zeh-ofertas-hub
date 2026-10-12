@@ -75,7 +75,9 @@ export class BackupService {
 
     for (const table of this.TABLES) {
       try {
-        const rows = await this.dataSource.query(`SELECT * FROM ${table}`);
+        const rows = await this.dataSource.query<unknown[]>(
+          `SELECT * FROM ${table}`,
+        );
         dump[table] = rows;
         this.logger.log(`Dumped table ${table}: ${rows.length} rows`);
       } catch (err) {

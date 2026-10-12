@@ -6,7 +6,13 @@ import * as crypto from 'crypto';
 import { CreateOfferUseCase } from '../../offers/application/use-cases/create-offer.use-case';
 import { OfferStore } from '../../offers/domain/offer-store.enum';
 import { OfferStatus } from '../../offers/domain/offer-status.enum';
-import { SearchShopeeDto, } from './dto/search-shopee.dto';
+import { SearchShopeeDto } from './dto/search-shopee.dto';
+import type {
+  IGenerateShortLinkData,
+  IProductOfferV2Data,
+  IShopeeGraphQLResponse,
+  IShopeeOfferV2Data,
+} from './shopee-api.types';
 import {
   findMissingEnv,
   IntegrationDisabledError,
@@ -92,13 +98,16 @@ export class ShopeeService {
   }
 
   private async delay(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
+    return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
-  private throwIfGraphQLErrors(responseData: any, context: string): void {
-    if (responseData?.errors?.length > 0) {
-      const first = responseData.errors[0];
-      const code    = first?.extensions?.code ?? first?.code ?? 'UNKNOWN';
+  private throwIfGraphQLErrors(
+    responseData: IShopeeGraphQLResponse<unknown> | undefined,
+    context: string,
+  ): void {
+    const first = responseData?.errors?.[0];
+    if (first) {
+      const code = first?.extensions?.code ?? first?.code ?? 'UNKNOWN';
       const message = first?.message ?? 'GraphQL error';
       throw new Error(`Shopee API Error [${code}] (${context}): ${message}`);
     }
@@ -139,7 +148,11 @@ export class ShopeeService {
 
     try {
       const response = await firstValueFrom(
-        this.httpService.post(this.apiUrl, { query, variables }, { headers }),
+        this.httpService.post<IShopeeGraphQLResponse<IShopeeOfferV2Data>>(
+          this.apiUrl,
+          { query, variables },
+          { headers },
+        ),
       );
 
       this.throwIfGraphQLErrors(response.data, 'syncOffers');
@@ -172,13 +185,17 @@ export class ShopeeService {
           let finalLink = node.offerLink;
           try {
             const slResponse = await firstValueFrom(
-              this.httpService.post(
+              this.httpService.post<
+                IShopeeGraphQLResponse<IGenerateShortLinkData>
+              >(
                 this.apiUrl,
                 { query: shortLinkMutation, variables: shortLinkVariables },
                 { headers: slHeaders },
               ),
             );
-            finalLink = slResponse.data?.data?.generateShortLink?.shortLink ?? node.offerLink;
+            finalLink =
+              slResponse.data?.data?.generateShortLink?.shortLink ??
+              node.offerLink;
           } catch {
             // fallback to original link
           }
@@ -197,7 +214,11 @@ export class ShopeeService {
           imported++;
         } catch (err) {
           failed++;
-          errors.push(err instanceof Error ? err.message : `Failed to import item ${node.itemId}`);
+          errors.push(
+            err instanceof Error
+              ? err.message
+              : `Failed to import item ${node.itemId}`,
+          );
         }
       }
     } catch (err) {
@@ -243,7 +264,11 @@ export class ShopeeService {
 
     try {
       const response = await firstValueFrom(
-        this.httpService.post(this.apiUrl, { query, variables }, { headers }),
+        this.httpService.post<IShopeeGraphQLResponse<IProductOfferV2Data>>(
+          this.apiUrl,
+          { query, variables },
+          { headers },
+        ),
       );
 
       this.throwIfGraphQLErrors(response.data, 'syncProducts');
@@ -253,12 +278,20 @@ export class ShopeeService {
         try {
           await this.delay(200);
 
+          // O nome vem em itemName (algumas versões da API usam productName)
+          const title = node.itemName ?? node.productName;
+          if (!title) {
+            throw new Error(`Item ${node.itemId} sem nome`);
+          }
+
           // priceMin is in cents
           const discountedPrice = node.priceMin ? node.priceMin / 100 : 0;
-          const originalPrice = node.priceMax ? node.priceMax / 100 : discountedPrice;
+          const originalPrice = node.priceMax
+            ? node.priceMax / 100
+            : discountedPrice;
 
           await this.createOfferUseCase.execute({
-            title: node.itemName,
+            title,
             discountedPrice,
             originalPrice,
             link: node.offerLink,
@@ -271,7 +304,11 @@ export class ShopeeService {
           imported++;
         } catch (err) {
           failed++;
-          errors.push(err instanceof Error ? err.message : `Failed to import item ${node.itemId}`);
+          errors.push(
+            err instanceof Error
+              ? err.message
+              : `Failed to import item ${node.itemId}`,
+          );
         }
       }
     } catch (err) {
@@ -285,9 +322,9 @@ export class ShopeeService {
 
   async searchProducts(dto: SearchShopeeDto): Promise<SearchProductsResult> {
     this.assertEnabled();
-    const keyword  = dto.keyword ?? '';
-    const limit    = dto.limit ?? 20;
-    const page     = dto.page ?? 1;
+    const keyword = dto.keyword ?? '';
+    const limit = dto.limit ?? 20;
+    const page = dto.page ?? 1;
     const sortType = dto.sortType ?? 1;
 
     const query = `
@@ -313,7 +350,11 @@ export class ShopeeService {
     const headers = this.buildAuth(payload);
 
     const response = await firstValueFrom(
-      this.httpService.post(this.apiUrl, { query, variables }, { headers }),
+      this.httpService.post<IShopeeGraphQLResponse<IProductOfferV2Data>>(
+        this.apiUrl,
+        { query, variables },
+        { headers },
+      ),
     );
 
     this.throwIfGraphQLErrors(response.data, 'searchProducts');
@@ -321,13 +362,13 @@ export class ShopeeService {
     const result = response.data?.data?.productOfferV2;
 
     // Normaliza itemName → productName para manter contrato da interface
-    const nodes = (result?.nodes ?? []).map((n: any) => ({
+    const nodes: SearchProductNode[] = (result?.nodes ?? []).map((n) => ({
       ...n,
       productName: n.itemName ?? n.productName ?? '',
     }));
 
     return {
-      data:     nodes,
+      data: nodes,
       pageInfo: result?.pageInfo ?? { page, limit, hasNextPage: false },
     };
   }

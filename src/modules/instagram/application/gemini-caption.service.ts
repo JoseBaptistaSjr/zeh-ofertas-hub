@@ -1,6 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
+import {
+  geminiText,
+  IGeminiGenerateContentResponse,
+} from '../../../shared/integrations/gemini-response.interface';
 
 const GEMINI_API_URL =
   'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
@@ -53,19 +57,19 @@ Preço novo: R$ ${newPrice.toFixed(2)}
 Link: ${affiliateLink}`;
 
     try {
-      const response = await this.httpService.axiosRef.post(
-        `${GEMINI_API_URL}?key=${this.apiKey}`,
-        {
-          contents: [
-            {
-              parts: [{ text: `${systemPrompt}\n\n${userPrompt}` }],
-            },
-          ],
-        },
-      );
+      const response =
+        await this.httpService.axiosRef.post<IGeminiGenerateContentResponse>(
+          `${GEMINI_API_URL}?key=${this.apiKey}`,
+          {
+            contents: [
+              {
+                parts: [{ text: `${systemPrompt}\n\n${userPrompt}` }],
+              },
+            ],
+          },
+        );
 
-      const text: string | undefined =
-        response.data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      const text = geminiText(response.data);
 
       if (text && text.trim()) {
         return text.trim();
