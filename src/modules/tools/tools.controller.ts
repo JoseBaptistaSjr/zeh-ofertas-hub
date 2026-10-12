@@ -1,5 +1,9 @@
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
-import { ToolsService, ExtractImageResult, ExtractImageBatchItem } from './tools.service';
+import {
+  ToolsService,
+  ExtractImageResult,
+  ExtractImageBatchItem,
+} from './tools.service';
 import { ExtractImageDto, ExtractImageBatchDto } from './dto/extract-image.dto';
 
 @Controller('tools')
@@ -8,7 +12,9 @@ export class ToolsController {
 
   @Post('extract-image')
   @HttpCode(HttpStatus.OK)
-  async extractImage(@Body() dto: ExtractImageDto): Promise<ExtractImageResult> {
+  async extractImage(
+    @Body() dto: ExtractImageDto,
+  ): Promise<ExtractImageResult> {
     return this.toolsService.extractImage(dto.link);
   }
 

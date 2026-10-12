@@ -9,7 +9,10 @@ export class WishlistService {
 
   constructor(private readonly dataSource: DataSource) {}
 
-  async toggleFavorite(userId: string, offerId: string): Promise<{ isFavorite: boolean }> {
+  async toggleFavorite(
+    userId: string,
+    offerId: string,
+  ): Promise<{ isFavorite: boolean }> {
     const repo = this.dataSource.getRepository(WishlistSchema);
 
     const existing = await repo.findOne({
@@ -18,7 +21,9 @@ export class WishlistService {
 
     if (existing) {
       await repo.delete({ userId, offerId });
-      this.logger.debug(`User ${userId} removed offer ${offerId} from wishlist`);
+      this.logger.debug(
+        `User ${userId} removed offer ${offerId} from wishlist`,
+      );
       return { isFavorite: false };
     }
 

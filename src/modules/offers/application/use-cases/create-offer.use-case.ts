@@ -19,7 +19,10 @@ export class CreateOfferUseCase {
 
     let category = dto.category;
     if (!category) {
-      category = await this.geminiService.categorize(dto.title, dto.description);
+      category = await this.geminiService.categorize(
+        dto.title,
+        dto.description,
+      );
     }
 
     const offer = new Offer({

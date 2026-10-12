@@ -13,6 +13,8 @@ export class AutoPublishController {
   @HttpCode(HttpStatus.OK)
   async forcePublish(): Promise<{ message: string }> {
     await this.autoPublishService.runNow();
-    return { message: 'Maestro acionado manualmente com sucesso. Verifique os logs.' };
+    return {
+      message: 'Maestro acionado manualmente com sucesso. Verifique os logs.',
+    };
   }
 }

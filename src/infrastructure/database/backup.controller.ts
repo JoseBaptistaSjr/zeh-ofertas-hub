@@ -8,7 +8,9 @@ import { BackupService } from './backup.service';
 export class BackupController {
   constructor(private readonly backupService: BackupService) {}
 
-  @ApiOperation({ summary: 'Forçar backup do banco de dados para Cloudflare R2' })
+  @ApiOperation({
+    summary: 'Forçar backup do banco de dados para Cloudflare R2',
+  })
   @Post('force')
   @HttpCode(HttpStatus.OK)
   async forceBackup(): Promise<{ key: string; tables: string[] }> {

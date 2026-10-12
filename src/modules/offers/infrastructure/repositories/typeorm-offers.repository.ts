@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource, ILike, In } from 'typeorm';
-import type { IOffersRepository, OfferFilters } from '../../domain/offers-repository.interface';
+import type {
+  IOffersRepository,
+  OfferFilters,
+} from '../../domain/offers-repository.interface';
 import type { AnalyticsResult } from '../../application/use-cases/get-analytics.use-case';
 import { Offer } from '../../domain/offer.entity';
 import { PublishTarget } from '../../domain/offer-publish-target.enum';
@@ -27,19 +30,28 @@ export class TypeOrmOffersRepository implements IOffersRepository {
   }
 
   async incrementClicks(id: string): Promise<void> {
-    await this.dataSource.getRepository(OfferSchema).increment({ id }, 'clicks', 1);
+    await this.dataSource
+      .getRepository(OfferSchema)
+      .increment({ id }, 'clicks', 1);
   }
 
   async incrementReportsCount(id: string): Promise<void> {
-    await this.dataSource.getRepository(OfferSchema).increment({ id }, 'reportsCount', 1);
+    await this.dataSource
+      .getRepository(OfferSchema)
+      .increment({ id }, 'reportsCount', 1);
   }
 
-  async findAll(page: number, limit: number, filters?: OfferFilters): Promise<{ data: Offer[]; total: number }> {
-    const publishTargetFilter = filters?.origin === 'app'
-      ? { publishTarget: In([PublishTarget.APP_ONLY, PublishTarget.BOTH]) }
-      : filters?.publishTarget
-        ? { publishTarget: filters.publishTarget }
-        : {};
+  async findAll(
+    page: number,
+    limit: number,
+    filters?: OfferFilters,
+  ): Promise<{ data: Offer[]; total: number }> {
+    const publishTargetFilter =
+      filters?.origin === 'app'
+        ? { publishTarget: In([PublishTarget.APP_ONLY, PublishTarget.BOTH]) }
+        : filters?.publishTarget
+          ? { publishTarget: filters.publishTarget }
+          : {};
 
     const where = {
       ...(filters?.store && { store: filters.store }),
@@ -47,7 +59,9 @@ export class TypeOrmOffersRepository implements IOffersRepository {
       ...(filters?.category && { category: filters.category }),
       ...(filters?.search && { title: ILike(`%${filters.search}%`) }),
       ...(filters?.importBatch && { importBatch: filters.importBatch }),
-      ...(filters?.isFeatured !== undefined && { isFeatured: filters.isFeatured }),
+      ...(filters?.isFeatured !== undefined && {
+        isFeatured: filters.isFeatured,
+      }),
       ...publishTargetFilter,
     };
 
@@ -55,18 +69,23 @@ export class TypeOrmOffersRepository implements IOffersRepository {
       ? { clicks: filters.orderByClicks.toUpperCase() as 'ASC' | 'DESC' }
       : { createdAt: 'DESC' as const };
 
-    const [data, total] = await this.dataSource.getRepository(OfferSchema).findAndCount({
-      where,
-      order,
-      skip: (page - 1) * limit,
-      take: limit,
-    });
+    const [data, total] = await this.dataSource
+      .getRepository(OfferSchema)
+      .findAndCount({
+        where,
+        order,
+        skip: (page - 1) * limit,
+        take: limit,
+      });
 
     return { data, total };
   }
 
-  async deleteStaleOffers(hoursWithoutClicks: number): Promise<{ deleted: number }> {
-    const result = await this.dataSource.getRepository(OfferSchema)
+  async deleteStaleOffers(
+    hoursWithoutClicks: number,
+  ): Promise<{ deleted: number }> {
+    const result = await this.dataSource
+      .getRepository(OfferSchema)
       .createQueryBuilder()
       .delete()
       .where('clicks = 0')
@@ -77,7 +96,8 @@ export class TypeOrmOffersRepository implements IOffersRepository {
   }
 
   async findLastImportBatch(): Promise<string | null> {
-    const row = await this.dataSource.getRepository(OfferSchema)
+    const row = await this.dataSource
+      .getRepository(OfferSchema)
       .createQueryBuilder('offer')
       .select('offer.importBatch', 'batchId')
       .where('offer.importBatch IS NOT NULL')
@@ -89,7 +109,8 @@ export class TypeOrmOffersRepository implements IOffersRepository {
   }
 
   async deleteByImportBatch(batchId: string): Promise<number> {
-    const result = await this.dataSource.getRepository(OfferSchema)
+    const result = await this.dataSource
+      .getRepository(OfferSchema)
       .createQueryBuilder()
       .delete()
       .where('import_batch = :batchId', { batchId })
@@ -99,14 +120,15 @@ export class TypeOrmOffersRepository implements IOffersRepository {
   }
 
   async findDistinctBatches(): Promise<string[]> {
-    const rows = await this.dataSource.getRepository(OfferSchema)
+    const rows = await this.dataSource
+      .getRepository(OfferSchema)
       .createQueryBuilder('offer')
       .select('DISTINCT offer.importBatch', 'importBatch')
       .where('offer.importBatch IS NOT NULL')
       .orderBy('offer.importBatch', 'DESC')
       .getRawMany<{ importBatch: string }>();
 
-    return rows.map(r => r.importBatch);
+    return rows.map((r) => r.importBatch);
   }
 
   async getAnalytics(publishTarget?: PublishTarget): Promise<AnalyticsResult> {
@@ -118,7 +140,10 @@ export class TypeOrmOffersRepository implements IOffersRepository {
       .select('COUNT(offer.id)', 'totalOffers')
       .addSelect('SUM(offer.clicks)', 'totalClicks');
     if (pt) totalsQb.where('offer.publishTarget = :pt', { pt });
-    const totalsRaw = await totalsQb.getRawOne<{ totalOffers: string; totalClicks: string | null }>();
+    const totalsRaw = await totalsQb.getRawOne<{
+      totalOffers: string;
+      totalClicks: string | null;
+    }>();
 
     const byStoreQb = repo
       .createQueryBuilder('offer')
@@ -128,7 +153,11 @@ export class TypeOrmOffersRepository implements IOffersRepository {
       .groupBy('offer.store')
       .orderBy('SUM(offer.clicks)', 'DESC');
     if (pt) byStoreQb.where('offer.publishTarget = :pt', { pt });
-    const byStoreRaw = await byStoreQb.getRawMany<{ store: string; offerCount: string; totalClicks: string | null }>();
+    const byStoreRaw = await byStoreQb.getRawMany<{
+      store: string;
+      offerCount: string;
+      totalClicks: string | null;
+    }>();
 
     const byStatusQb = repo
       .createQueryBuilder('offer')
@@ -136,7 +165,10 @@ export class TypeOrmOffersRepository implements IOffersRepository {
       .addSelect('COUNT(offer.id)', 'offerCount')
       .groupBy('offer.status');
     if (pt) byStatusQb.where('offer.publishTarget = :pt', { pt });
-    const byStatusRaw = await byStatusQb.getRawMany<{ status: string; offerCount: string }>();
+    const byStatusRaw = await byStatusQb.getRawMany<{
+      status: string;
+      offerCount: string;
+    }>();
 
     const topOffersQb = repo
       .createQueryBuilder('offer')
@@ -149,19 +181,19 @@ export class TypeOrmOffersRepository implements IOffersRepository {
     return {
       totalOffers: Number(totalsRaw?.totalOffers ?? 0),
       totalClicks: Number(totalsRaw?.totalClicks ?? 0),
-      offersByStore: byStoreRaw.map(row => ({
-        store:       row.store,
-        offerCount:  Number(row.offerCount),
+      offersByStore: byStoreRaw.map((row) => ({
+        store: row.store,
+        offerCount: Number(row.offerCount),
         totalClicks: Number(row.totalClicks ?? 0),
       })),
-      offersByStatus: byStatusRaw.map(row => ({
-        status:     row.status,
+      offersByStatus: byStatusRaw.map((row) => ({
+        status: row.status,
         offerCount: Number(row.offerCount),
       })),
-      topOffers: topOffersRaw.map(o => ({
-        id:     o.id,
-        title:  o.title,
-        store:  o.store,
+      topOffers: topOffersRaw.map((o) => ({
+        id: o.id,
+        title: o.title,
+        store: o.store,
         clicks: o.clicks,
       })),
     };

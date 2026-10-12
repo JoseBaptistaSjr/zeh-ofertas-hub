@@ -21,7 +21,11 @@ export interface OfferFilters {
 
 export interface IOffersRepository {
   save(offer: Offer): Promise<Offer>;
-  findAll(page: number, limit: number, filters?: OfferFilters): Promise<{ data: Offer[]; total: number }>;
+  findAll(
+    page: number,
+    limit: number,
+    filters?: OfferFilters,
+  ): Promise<{ data: Offer[]; total: number }>;
   findById(id: string): Promise<Offer | null>;
   update(id: string, offer: Partial<Offer>): Promise<void>;
   delete(id: string): Promise<void>;

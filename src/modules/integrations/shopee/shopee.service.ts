@@ -6,7 +6,7 @@ import * as crypto from 'crypto';
 import { CreateOfferUseCase } from '../../offers/application/use-cases/create-offer.use-case';
 import { OfferStore } from '../../offers/domain/offer-store.enum';
 import { OfferStatus } from '../../offers/domain/offer-status.enum';
-import { SearchShopeeDto, } from './dto/search-shopee.dto';
+import { SearchShopeeDto } from './dto/search-shopee.dto';
 import {
   findMissingEnv,
   IntegrationDisabledError,
@@ -92,13 +92,13 @@ export class ShopeeService {
   }
 
   private async delay(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
+    return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
   private throwIfGraphQLErrors(responseData: any, context: string): void {
     if (responseData?.errors?.length > 0) {
       const first = responseData.errors[0];
-      const code    = first?.extensions?.code ?? first?.code ?? 'UNKNOWN';
+      const code = first?.extensions?.code ?? first?.code ?? 'UNKNOWN';
       const message = first?.message ?? 'GraphQL error';
       throw new Error(`Shopee API Error [${code}] (${context}): ${message}`);
     }
@@ -178,7 +178,9 @@ export class ShopeeService {
                 { headers: slHeaders },
               ),
             );
-            finalLink = slResponse.data?.data?.generateShortLink?.shortLink ?? node.offerLink;
+            finalLink =
+              slResponse.data?.data?.generateShortLink?.shortLink ??
+              node.offerLink;
           } catch {
             // fallback to original link
           }
@@ -197,7 +199,11 @@ export class ShopeeService {
           imported++;
         } catch (err) {
           failed++;
-          errors.push(err instanceof Error ? err.message : `Failed to import item ${node.itemId}`);
+          errors.push(
+            err instanceof Error
+              ? err.message
+              : `Failed to import item ${node.itemId}`,
+          );
         }
       }
     } catch (err) {
@@ -255,7 +261,9 @@ export class ShopeeService {
 
           // priceMin is in cents
           const discountedPrice = node.priceMin ? node.priceMin / 100 : 0;
-          const originalPrice = node.priceMax ? node.priceMax / 100 : discountedPrice;
+          const originalPrice = node.priceMax
+            ? node.priceMax / 100
+            : discountedPrice;
 
           await this.createOfferUseCase.execute({
             title: node.itemName,
@@ -271,7 +279,11 @@ export class ShopeeService {
           imported++;
         } catch (err) {
           failed++;
-          errors.push(err instanceof Error ? err.message : `Failed to import item ${node.itemId}`);
+          errors.push(
+            err instanceof Error
+              ? err.message
+              : `Failed to import item ${node.itemId}`,
+          );
         }
       }
     } catch (err) {
@@ -285,9 +297,9 @@ export class ShopeeService {
 
   async searchProducts(dto: SearchShopeeDto): Promise<SearchProductsResult> {
     this.assertEnabled();
-    const keyword  = dto.keyword ?? '';
-    const limit    = dto.limit ?? 20;
-    const page     = dto.page ?? 1;
+    const keyword = dto.keyword ?? '';
+    const limit = dto.limit ?? 20;
+    const page = dto.page ?? 1;
     const sortType = dto.sortType ?? 1;
 
     const query = `
@@ -327,7 +339,7 @@ export class ShopeeService {
     }));
 
     return {
-      data:     nodes,
+      data: nodes,
       pageInfo: result?.pageInfo ?? { page, limit, hasNextPage: false },
     };
   }

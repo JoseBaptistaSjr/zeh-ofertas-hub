@@ -1,25 +1,67 @@
-import { BadRequestException, Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, NotFoundException, Param, ParseEnumPipe, ParseIntPipe, ParseUUIDPipe, Patch, Post, Query, Redirect, UploadedFile, UseInterceptors } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  NotFoundException,
+  Param,
+  ParseEnumPipe,
+  ParseIntPipe,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  Redirect,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { ApiTags, ApiBearerAuth, ApiOperation, ApiQuery, ApiParam } from '@nestjs/swagger';
-import { CacheInterceptor, CacheTTL, CACHE_MANAGER } from '@nestjs/cache-manager';
+import {
+  ApiTags,
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiParam,
+} from '@nestjs/swagger';
+import {
+  CacheInterceptor,
+  CacheTTL,
+  CACHE_MANAGER,
+} from '@nestjs/cache-manager';
 import type { Cache } from 'cache-manager';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Public } from '../../../shared/decorators/public.decorator';
 import { CreateOfferUseCase } from '../application/use-cases/create-offer.use-case';
-import { ListOffersUseCase, ListOffersResult } from '../application/use-cases/list-offers.use-case';
+import {
+  ListOffersUseCase,
+  ListOffersResult,
+} from '../application/use-cases/list-offers.use-case';
 import { UpdateOfferUseCase } from '../application/use-cases/update-offer.use-case';
 import { DeleteOfferUseCase } from '../application/use-cases/delete-offer.use-case';
 import { PublishOfferUseCase } from '../application/use-cases/publish-offer.use-case';
 import { TrackOfferUseCase } from '../application/use-cases/track-offer.use-case';
-import { GetAnalyticsUseCase, AnalyticsResult } from '../application/use-cases/get-analytics.use-case';
-import { ImportOffersCsvUseCase, ImportCsvResult } from '../application/use-cases/import-offers-csv.use-case';
+import {
+  GetAnalyticsUseCase,
+  AnalyticsResult,
+} from '../application/use-cases/get-analytics.use-case';
+import {
+  ImportOffersCsvUseCase,
+  ImportCsvResult,
+} from '../application/use-cases/import-offers-csv.use-case';
 import { ImportShopeeOffersCsvUseCase } from '../application/use-cases/import-shopee-csv.use-case';
 import { GetOfferByIdUseCase } from '../application/use-cases/get-offer-by-id.use-case';
 import { CategorizeOfferUseCase } from '../application/use-cases/categorize-offer.use-case';
 import { BulkDeleteOffersUseCase } from '../application/use-cases/bulk-delete-offers.use-case';
 import { CleanupStaleOffersUseCase } from '../application/use-cases/cleanup-stale-offers.use-case';
 import { MarkOfferPublishedUseCase } from '../application/use-cases/mark-offer-published.use-case';
-import { RollbackImportUseCase, RollbackImportResult } from '../application/use-cases/rollback-import.use-case';
+import {
+  RollbackImportUseCase,
+  RollbackImportResult,
+} from '../application/use-cases/rollback-import.use-case';
 import { DuplicateOfferUseCase } from '../application/use-cases/duplicate-offer.use-case';
 import { GetImportBatchesUseCase } from '../application/use-cases/get-import-batches.use-case';
 import { ReportOfferUseCase } from '../application/use-cases/report-offer.use-case';
@@ -82,13 +124,29 @@ export class OffersController {
   @ApiOperation({ summary: 'Listar ofertas com filtros e paginação' })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })
-  @ApiQuery({ name: 'category', required: false, enum: ['TECH', 'HOME', 'SMARTPHONES', 'AUDIO', 'BEAUTY', 'OTHER'] })
-  @ApiQuery({ name: 'store', required: false, enum: ['SHOPEE', 'AMAZON', 'MERCADO_LIVRE', 'MAGALU', 'OUTROS'] })
-  @ApiQuery({ name: 'status', required: false, enum: ['ACTIVE', 'INACTIVE', 'EXPIRED', 'PENDING'] })
+  @ApiQuery({
+    name: 'category',
+    required: false,
+    enum: ['TECH', 'HOME', 'SMARTPHONES', 'AUDIO', 'BEAUTY', 'OTHER'],
+  })
+  @ApiQuery({
+    name: 'store',
+    required: false,
+    enum: ['SHOPEE', 'AMAZON', 'MERCADO_LIVRE', 'MAGALU', 'OUTROS'],
+  })
+  @ApiQuery({
+    name: 'status',
+    required: false,
+    enum: ['ACTIVE', 'INACTIVE', 'EXPIRED', 'PENDING'],
+  })
   @ApiQuery({ name: 'search', required: false, type: String })
   @ApiQuery({ name: 'isFeatured', required: false, type: Boolean })
   @ApiQuery({ name: 'origin', required: false, enum: ['app'] })
-  @ApiQuery({ name: 'publishTarget', required: false, enum: ['APP_ONLY', 'INSTAGRAM', 'BOTH'] })
+  @ApiQuery({
+    name: 'publishTarget',
+    required: false,
+    enum: ['APP_ONLY', 'INSTAGRAM', 'BOTH'],
+  })
   @ApiQuery({ name: 'orderByClicks', required: false, enum: ['asc', 'desc'] })
   @Public()
   @Get()
@@ -107,12 +165,18 @@ export class OffersController {
     return this.getImportBatchesUseCase.execute();
   }
 
-  @ApiOperation({ summary: 'Analytics de ofertas (total, por loja, por status, top cliques)' })
+  @ApiOperation({
+    summary: 'Analytics de ofertas (total, por loja, por status, top cliques)',
+  })
   @ApiBearerAuth('JWT')
   @Get('analytics')
   @HttpCode(HttpStatus.OK)
   async analytics(
-    @Query('publishTarget', new ParseEnumPipe(PublishTarget, { optional: true })) publishTarget?: PublishTarget,
+    @Query(
+      'publishTarget',
+      new ParseEnumPipe(PublishTarget, { optional: true }),
+    )
+    publishTarget?: PublishTarget,
   ): Promise<AnalyticsResult> {
     return this.getAnalyticsUseCase.execute(publishTarget);
   }
@@ -124,7 +188,12 @@ export class OffersController {
   @HttpCode(HttpStatus.OK)
   async getReelStatus(
     @Param('queueId', ParseUUIDPipe) queueId: string,
-  ): Promise<{ status: string; errorLog: string | null; updatedAt: Date | null; attempts: number }> {
+  ): Promise<{
+    status: string;
+    errorLog: string | null;
+    updatedAt: Date | null;
+    attempts: number;
+  }> {
     const entry = await this.reelsQueueService.getQueueStatus(queueId);
 
     if (!entry) {
@@ -139,18 +208,24 @@ export class OffersController {
     };
   }
 
-  @ApiOperation({ summary: 'Importar ofertas via CSV genérico (multipart, campo "file")' })
+  @ApiOperation({
+    summary: 'Importar ofertas via CSV genérico (multipart, campo "file")',
+  })
   @ApiBearerAuth('JWT')
   @Post('import/csv')
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(FileInterceptor('file'))
-  async importCsv(@UploadedFile() file: Express.Multer.File): Promise<ImportCsvResult> {
+  async importCsv(
+    @UploadedFile() file: Express.Multer.File,
+  ): Promise<ImportCsvResult> {
     const result = await this.importOffersCsvUseCase.execute(file.buffer);
     await this.clearOffersCache();
     return result;
   }
 
-  @ApiOperation({ summary: 'Remover ofertas sem cliques mais antigas que N horas' })
+  @ApiOperation({
+    summary: 'Remover ofertas sem cliques mais antigas que N horas',
+  })
   @ApiBearerAuth('JWT')
   @ApiQuery({ name: 'hours', required: false, type: Number })
   @Post('cleanup')
@@ -167,18 +242,24 @@ export class OffersController {
   @ApiBearerAuth('JWT')
   @Post('bulk-delete')
   @HttpCode(HttpStatus.OK)
-  async bulkDelete(@Body() dto: BulkDeleteOffersDto): Promise<{ deleted: number }> {
+  async bulkDelete(
+    @Body() dto: BulkDeleteOffersDto,
+  ): Promise<{ deleted: number }> {
     const result = await this.bulkDeleteOffersUseCase.execute(dto.ids);
     await this.clearOffersCache();
     return result;
   }
 
-  @ApiOperation({ summary: 'Importar CSV nativo Shopee Afiliados (multipart, campo "file")' })
+  @ApiOperation({
+    summary: 'Importar CSV nativo Shopee Afiliados (multipart, campo "file")',
+  })
   @ApiBearerAuth('JWT')
   @Post('import/shopee-csv')
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(FileInterceptor('file'))
-  async importShopeeCsv(@UploadedFile() file: Express.Multer.File): Promise<ImportCsvResult> {
+  async importShopeeCsv(
+    @UploadedFile() file: Express.Multer.File,
+  ): Promise<ImportCsvResult> {
     const result = await this.importShopeeOffersCsvUseCase.execute(file.buffer);
     await this.clearOffersCache();
     return result;
@@ -280,10 +361,14 @@ export class OffersController {
     const offer = await this.getOfferByIdUseCase.execute(id);
 
     if (!offer.title) {
-      throw new BadRequestException('Oferta sem título — impossível gerar legenda');
+      throw new BadRequestException(
+        'Oferta sem título — impossível gerar legenda',
+      );
     }
     if (!offer.link) {
-      throw new BadRequestException('Oferta sem link — impossível gerar legenda com link de afiliado');
+      throw new BadRequestException(
+        'Oferta sem link — impossível gerar legenda com link de afiliado',
+      );
     }
 
     const newPrice = Number(offer.discountedPrice) || 0;
@@ -293,12 +378,13 @@ export class OffersController {
       throw new BadRequestException('Oferta sem preço com desconto válido');
     }
 
-    const generatedCaption = await this.geminiCaptionService.generateReelCaption(
-      offer.title,
-      oldPrice,
-      newPrice,
-      offer.link,
-    );
+    const generatedCaption =
+      await this.geminiCaptionService.generateReelCaption(
+        offer.title,
+        oldPrice,
+        newPrice,
+        offer.link,
+      );
 
     const queueId = await this.reelsQueueService.enqueueVideo(
       id,
@@ -324,7 +410,9 @@ export class OffersController {
     return result;
   }
 
-  @ApiOperation({ summary: 'Registrar clique e redirecionar para link de afiliado' })
+  @ApiOperation({
+    summary: 'Registrar clique e redirecionar para link de afiliado',
+  })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @Public()
   @Get(':id/track')

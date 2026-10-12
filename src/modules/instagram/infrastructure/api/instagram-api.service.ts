@@ -47,7 +47,10 @@ export class InstagramApiService {
    * Passo 1: Cria um container de mídia Reel no Instagram.
    * Retorna o creation_id usado nas etapas seguintes.
    */
-  async createReelContainer(videoUrl: string, caption: string): Promise<string> {
+  async createReelContainer(
+    videoUrl: string,
+    caption: string,
+  ): Promise<string> {
     this.assertEnabled();
     const url = `${this.BASE_URL}/${this.accountId}/media`;
     try {
@@ -85,7 +88,8 @@ export class InstagramApiService {
       });
       return {
         statusCode: data.status_code as string,
-        errorMessage: data.status_code === 'ERROR' ? (data.status as string) : undefined,
+        errorMessage:
+          data.status_code === 'ERROR' ? (data.status as string) : undefined,
       };
     } catch (error) {
       const message = this.extractMetaError(error);
@@ -160,7 +164,9 @@ export class InstagramApiService {
       this.logger.log(`Private reply sent for comment ${commentId}`);
     } catch (err) {
       const errorMsg = this.extractMetaError(err);
-      this.logger.warn(`Private reply failed for comment ${commentId}: ${errorMsg}`);
+      this.logger.warn(
+        `Private reply failed for comment ${commentId}: ${errorMsg}`,
+      );
       // NÃO relança — DM é best-effort, o comentário público é o fallback
     }
   }
@@ -175,7 +181,9 @@ export class InstagramApiService {
     const clientSecret = this.config.get<string>('FACEBOOK_CLIENT_SECRET');
 
     if (!clientId || !clientSecret) {
-      this.logger.warn('FACEBOOK_CLIENT_ID or FACEBOOK_CLIENT_SECRET not set — token refresh skipped');
+      this.logger.warn(
+        'FACEBOOK_CLIENT_ID or FACEBOOK_CLIENT_SECRET not set — token refresh skipped',
+      );
       return null;
     }
 
