@@ -12,7 +12,7 @@ O objetivo é centralizar produtos com desconto de múltiplas fontes, permitindo
 
 - **Stack principal:** NestJS 11 · TypeScript 5.7 · Node.js (ES2023)
 - **Padrão arquitetural:** Clean Architecture com módulos NestJS
-- **Fase atual:** revisão para portfólio — segurança (P1) concluída, modo demo e setup local reproduzível; vitrine roda localmente
+- **Fase atual:** revisão para portfólio concluída no código — segurança, modo demo, setup local reproduzível, testes do pipeline de Reels e CI completo; a vitrine roda localmente (sem deploy ativo)
 
 ---
 
@@ -20,7 +20,7 @@ O objetivo é centralizar produtos com desconto de múltiplas fontes, permitindo
 
 > Mantenha esta seção atualizada sempre que um novo módulo for criado em `src/modules/`.
 
-- **`offers`** — gestão, curadoria e persistência de ofertas de e-commerce. Guard JWT global (`APP_GUARD`). **Rotas públicas** (`@Public()`): `GET /offers`, `GET /offers/:id`, `GET /offers/:id/track`. **Rotas privadas** (requerem JWT): todos os demais endpoints. Endpoints ativos: `POST /offers`, `GET /offers?page=1&limit=20&store=AMAZON&status=ACTIVE&category=TECH&search=nike&orderByClicks=desc&publishTarget=BOTH&origin=app`, `GET /offers/:id` (retorna oferta com todos os campos), `GET /offers/analytics`, `POST /offers/import/csv` (multipart, campo `file`, retorna `{ imported, failed, errors[], batchId }`), `POST /offers/import/shopee-csv` (multipart, campo `file`, CSV nativo Shopee Afiliados — store=SHOPEE fixo, status=ACTIVE fixo, category classificada pelo Gemini, retorna `{ imported, failed, errors[], batchId }`), `POST /offers/import/rollback` (desfaz a última importação em lote, retorna `{ deleted: number, batchId: string | null }`), `POST /offers/:id/categorize` (categorização automática via Gemini, retorna `{ category }`), `POST /offers/bulk-delete` (body `{ ids: string[] }`, retorna `{ deleted: number }`), `POST /offers/cleanup` (query `?hours=72`, remove ofertas com 0 cliques mais antigas que N horas, retorna `{ deleted: number }`), `PATCH /offers/:id`, `DELETE /offers/:id`, `POST /offers/:id/publish`, `PATCH /offers/:id/mark-published` (registra `publishedAt = now()`, retorna oferta completa; erro 400 se `publishTarget = APP_ONLY`), `GET /offers/:id/track`. Campo `category` suporta: `TECH`, `HOME`, `SMARTPHONES`, `AUDIO`, `BEAUTY`, `OTHER` (default `OTHER`). Se `category` não for enviada no `POST /offers`, o Gemini é chamado automaticamente. Campo `publishTarget` suporta: `APP_ONLY` (default), `INSTAGRAM`, `BOTH`. Query `origin=app` filtra automaticamente `publishTarget IN (APP_ONLY, BOTH)`. Campo `importBatch` (UUID nullable) agrupa ofertas da mesma importação para permitir rollback.
+- **`offers`** — gestão, curadoria e persistência de ofertas de e-commerce. Guards globais (`APP_GUARD`, ver `auth`). **Rotas públicas** (`@Public()`): `GET /offers`, `GET /offers/:id`, `GET /offers/:id/track`, `POST /offers/:id/report`. **Demais rotas:** exigem `ADMIN`. Endpoints ativos: `POST /offers`, `GET /offers?page=1&limit=20&store=AMAZON&status=ACTIVE&category=TECH&search=nike&orderByClicks=desc&publishTarget=BOTH&origin=app`, `GET /offers/:id` (retorna oferta com todos os campos), `GET /offers/analytics`, `POST /offers/import/csv` (multipart, campo `file`, retorna `{ imported, failed, errors[], batchId }`), `POST /offers/import/shopee-csv` (multipart, campo `file`, CSV nativo Shopee Afiliados — store=SHOPEE fixo, status=ACTIVE fixo, category classificada pelo Gemini, retorna `{ imported, failed, errors[], batchId }`), `POST /offers/import/rollback` (desfaz a última importação em lote, retorna `{ deleted: number, batchId: string | null }`), `POST /offers/:id/categorize` (categorização automática via Gemini, retorna `{ category }`), `POST /offers/bulk-delete` (body `{ ids: string[] }`, retorna `{ deleted: number }`), `POST /offers/cleanup` (query `?hours=72`, remove ofertas com 0 cliques mais antigas que N horas, retorna `{ deleted: number }`), `PATCH /offers/:id`, `DELETE /offers/:id`, `POST /offers/:id/publish`, `PATCH /offers/:id/mark-published` (registra `publishedAt = now()`, retorna oferta completa; erro 400 se `publishTarget = APP_ONLY`), `GET /offers/:id/track`. Campo `category` suporta: `TECH`, `HOME`, `SMARTPHONES`, `AUDIO`, `BEAUTY`, `OTHER` (default `OTHER`). Se `category` não for enviada no `POST /offers`, o Gemini é chamado automaticamente. Campo `publishTarget` suporta: `APP_ONLY` (default), `INSTAGRAM`, `BOTH`. Query `origin=app` filtra automaticamente `publishTarget IN (APP_ONLY, BOTH)`. Campo `importBatch` (UUID nullable) agrupa ofertas da mesma importação para permitir rollback.
 - **`integrations/shopee`** — integração com a Shopee Affiliate API via GraphQL. Endpoints privados: `POST /shopee/sync` (usa `shopeeOfferV2`, gera short links, preços = 0), `POST /shopee/sync-products` (usa `productOfferV2`, retorna preços reais em centavos, `offerLink` direto sem shortlink). Body: `{ keyword?, limit? }`. Retorna `{ imported, failed, errors[] }`. Requer `SHOPEE_APP_ID` e `SHOPEE_SECRET` no `.env`.
 - **`users`** — repositório de usuários, consumido internamente pelo módulo auth. Sem endpoints HTTP públicos. Campo `role` (`UserRole`: `USER` | `ADMIN`, default `USER`).
 - **`auth`** — autenticação JWT + autorização por papel. Endpoints públicos (`@Public()`): `POST /auth/login` e `POST /auth/register` → `{ accessToken }` (register sempre cria `USER`). `GET /auth/me` → `{ id, email, name, role }` e `PATCH /auth/push-token` aceitam `USER` e `ADMIN`. Token válido por `JWT_EXPIRES_IN` (padrão 7d). **Guards globais, nesta ordem:** `JwtAuthGuard` (autentica; `JwtStrategy` relê o usuário e o papel do banco a cada request) → `RolesGuard` (autoriza). **Negar por padrão:** toda rota sem `@Public()` exige `ADMIN`, a menos que declare `@Roles(UserRole.USER, UserRole.ADMIN)` (hoje: wishlist, `/auth/me`, `/auth/push-token`). O `role` no payload do JWT é só informativo.
@@ -178,17 +178,21 @@ npm run seed:app-offers  # 25 ofertas de exemplo (idempotente)
 
 ### Aplicando uma migration
 
+O arquivo é enviado pela entrada padrão (`<`): o `-f` do psql procuraria o caminho dentro do container, onde ele não existe.
+
 ```bash
-docker compose exec postgres psql -U $POSTGRES_USER -d $POSTGRES_DB \
-  -f src/infrastructure/database/migrations/<arquivo>.sql
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U zeh -d zeh_ofertas \
+  < src/infrastructure/database/migrations/<arquivo>.sql
 ```
 
 ### Fazendo rollback
 
 ```bash
-docker compose exec postgres psql -U $POSTGRES_USER -d $POSTGRES_DB \
-  -f src/infrastructure/database/migrations/<arquivo>.rollback.sql
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U zeh -d zeh_ofertas \
+  < src/infrastructure/database/migrations/<arquivo>.rollback.sql
 ```
+
+`zeh` / `zeh_ofertas` são o `DB_USER` / `DB_NAME` padrão do `.env.example`.
 
 ### Convenção de nomenclatura
 
@@ -265,23 +269,10 @@ Este projeto utiliza o **[Claude Code](https://claude.ai/code)** como copiloto p
 
 ## Variáveis de Ambiente
 
-Nunca commitar `.env`. Usar `.env.example` como referência pública:
+Nunca commitar `.env`. O `.env.example` é a referência pública e a fonte da verdade: dividido em **mínimo para rodar** (banco, `JWT_SECRET`, `ADMIN_EMAIL`/`ADMIN_PASSWORD`) e **integrações opcionais** (Meta, Shopee, Gemini, Make, R2), com um comentário por variável.
 
-```env
-# Aplicação
-PORT=3000
-NODE_ENV=development
-
-# Banco de Dados
-DATABASE_URL=postgresql://user:password@localhost:5432/zeh_ofertas
-
-# Cache
-REDIS_URL=redis://localhost:6379
-
-# Autenticação
-JWT_SECRET=change_me_in_production
-JWT_EXPIRES_IN=7d
-```
+- A validação no boot fica em `src/shared/config/env.validation.ts`: `JWT_SECRET` com 32+ caracteres e diferente do placeholder; `META_APP_SECRET` obrigatório em produção.
+- Variável nova de integração opcional: listar no `.env.example` e checar com `findMissingEnv` no serviço (ver ADR do modo demo), nunca com valor padrão no código.
 
 ---
 
