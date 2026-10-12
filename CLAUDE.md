@@ -107,6 +107,12 @@ npm run start:prod
 # Lint com autofix
 npm run lint
 
+# Lint sem autofix, falhando em qualquer erro ou aviso (é o que o CI roda)
+npm run lint:check
+
+# Checagem de tipos
+npm run typecheck
+
 # Formatar com Prettier
 npm run format
 
@@ -323,6 +329,7 @@ A infraestrutura de produção é gerenciada via **Blueprint do Render.com** (`r
 - `[2026-10]` **Setup local reproduzível**: `Dockerfile` multi-stage (o `docker-compose.yml` já o referenciava, mas ele não existia), dashboard servido em `/dashboard`, rota "Hello World" e e2e boilerplate removidos. O `LocalVideoStorageService` (strategy alternativa ao R2) deixou de ser instanciado no boot, onde criava a pasta `temp-reels` mesmo sem uso — o que quebrava o container sem permissão de escrita.
 - `[2026-10]` **Correção da migration `1710250500000-create-publish-queue-table`** (e do rollback): os arquivos continham o comando PowerShell que os gerou (`@" ... "@ | Set-Content ...`) e nunca rodavam como SQL. Foram removidas só essas linhas; o SQL é o mesmo. Exceção consciente à regra de não editar migrations: o arquivo nunca pôde ser aplicado como estava.
 - `[2026-10]` **Testes do pipeline de Reels revelaram 3 bugs, corrigidos:** (1) consultas de status que falhavam não contavam tentativa, então o timeout nunca disparava e o job ficava preso em `PROCESSING_AT_META`; (2) a limpeza do R2 apagava a chave `reel-<id>`, mas o arquivo é gravado como `<timestamp>-reel-<id>.mp4` — os vídeos se acumulavam no bucket público (agora `cleanup` recebe a URL pública e cada storage deriva sua chave); (3) o webhook só lia o primeiro comentário de cada entrega da Meta. O `recoverStuckJobs` passou de QueryBuilder para `repo.update` + `LessThan`, testável.
+- `[2026-10]` **CI de verdade**: o job `lint` passa a rodar ESLint (`lint:check`, `--max-warnings 0`), os testes rodam sem `--passWithNoTests`/`--forceExit` e o e2e entra no pipeline (Node 20 e 22). Para chegar a zero: commit único de formatação Prettier (360 erros, comprovadamente sem mudança de comportamento; listado em `.git-blame-ignore-revs`) e tipagem das respostas de APIs externas e consultas SQL cruas (96 erros `no-unsafe-*`), sem desligar regras. Tipos das APIs: `shopee-api.types.ts`, `IGeminiGenerateContentResponse` (`src/shared/integrations/`) e interfaces locais da Graph API.
 - `[YYYY-MM]` _(placeholder)_ — adicione aqui outras decisões conforme forem tomadas.
 
 ---

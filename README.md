@@ -245,6 +245,8 @@ O `.env.example` é dividido em **mínimo para rodar** e **integrações opciona
 npm run start:dev        # Servidor em modo watch
 npm run build            # Build de produção
 npm run lint             # ESLint com autofix
+npm run lint:check       # ESLint sem autofix (o que o CI roda)
+npm run typecheck        # Checagem de tipos
 npm run format           # Prettier
 npm test                 # Testes unitários
 npm run test:e2e         # Testes e2e (sem banco)
