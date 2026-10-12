@@ -52,10 +52,10 @@ export class WishlistService {
   }
 
   async getUserFavoriteIds(userId: string): Promise<string[]> {
-    const results = await this.dataSource.query(
+    const results = await this.dataSource.query<{ offer_id: string }[]>(
       `SELECT offer_id FROM wishlist WHERE user_id = $1`,
       [userId],
     );
-    return results.map((r: { offer_id: string }) => r.offer_id);
+    return results.map((r) => r.offer_id);
   }
 }

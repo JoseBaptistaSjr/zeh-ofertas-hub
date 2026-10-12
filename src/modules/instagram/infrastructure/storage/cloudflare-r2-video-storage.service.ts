@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
+import type { Readable } from 'stream';
 import { S3Client, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { Upload } from '@aws-sdk/lib-storage';
 import { IVideoStorage } from '../../domain/video-storage.interface';
@@ -69,7 +70,7 @@ export class CloudflareR2VideoStorageService implements IVideoStorage {
     const s3 = this.client();
     const safeFilename = `${Date.now()}-${filename.replace(/[^a-zA-Z0-9-_]/g, '')}.mp4`;
 
-    const response = await this.httpService.axiosRef.get(sourceUrl, {
+    const response = await this.httpService.axiosRef.get<Readable>(sourceUrl, {
       responseType: 'stream',
       timeout: 120000,
       maxContentLength: 200 * 1024 * 1024,

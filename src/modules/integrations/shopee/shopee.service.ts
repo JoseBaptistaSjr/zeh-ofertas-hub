@@ -7,6 +7,12 @@ import { CreateOfferUseCase } from '../../offers/application/use-cases/create-of
 import { OfferStore } from '../../offers/domain/offer-store.enum';
 import { OfferStatus } from '../../offers/domain/offer-status.enum';
 import { SearchShopeeDto } from './dto/search-shopee.dto';
+import type {
+  IGenerateShortLinkData,
+  IProductOfferV2Data,
+  IShopeeGraphQLResponse,
+  IShopeeOfferV2Data,
+} from './shopee-api.types';
 import {
   findMissingEnv,
   IntegrationDisabledError,
@@ -95,9 +101,12 @@ export class ShopeeService {
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
-  private throwIfGraphQLErrors(responseData: any, context: string): void {
-    if (responseData?.errors?.length > 0) {
-      const first = responseData.errors[0];
+  private throwIfGraphQLErrors(
+    responseData: IShopeeGraphQLResponse<unknown> | undefined,
+    context: string,
+  ): void {
+    const first = responseData?.errors?.[0];
+    if (first) {
       const code = first?.extensions?.code ?? first?.code ?? 'UNKNOWN';
       const message = first?.message ?? 'GraphQL error';
       throw new Error(`Shopee API Error [${code}] (${context}): ${message}`);
@@ -139,7 +148,11 @@ export class ShopeeService {
 
     try {
       const response = await firstValueFrom(
-        this.httpService.post(this.apiUrl, { query, variables }, { headers }),
+        this.httpService.post<IShopeeGraphQLResponse<IShopeeOfferV2Data>>(
+          this.apiUrl,
+          { query, variables },
+          { headers },
+        ),
       );
 
       this.throwIfGraphQLErrors(response.data, 'syncOffers');
@@ -172,7 +185,9 @@ export class ShopeeService {
           let finalLink = node.offerLink;
           try {
             const slResponse = await firstValueFrom(
-              this.httpService.post(
+              this.httpService.post<
+                IShopeeGraphQLResponse<IGenerateShortLinkData>
+              >(
                 this.apiUrl,
                 { query: shortLinkMutation, variables: shortLinkVariables },
                 { headers: slHeaders },
@@ -249,7 +264,11 @@ export class ShopeeService {
 
     try {
       const response = await firstValueFrom(
-        this.httpService.post(this.apiUrl, { query, variables }, { headers }),
+        this.httpService.post<IShopeeGraphQLResponse<IProductOfferV2Data>>(
+          this.apiUrl,
+          { query, variables },
+          { headers },
+        ),
       );
 
       this.throwIfGraphQLErrors(response.data, 'syncProducts');
@@ -331,7 +350,11 @@ export class ShopeeService {
     const headers = this.buildAuth(payload);
 
     const response = await firstValueFrom(
-      this.httpService.post(this.apiUrl, { query, variables }, { headers }),
+      this.httpService.post<IShopeeGraphQLResponse<IProductOfferV2Data>>(
+        this.apiUrl,
+        { query, variables },
+        { headers },
+      ),
     );
 
     this.throwIfGraphQLErrors(response.data, 'searchProducts');
@@ -339,7 +362,7 @@ export class ShopeeService {
     const result = response.data?.data?.productOfferV2;
 
     // Normaliza itemName → productName para manter contrato da interface
-    const nodes = (result?.nodes ?? []).map((n: any) => ({
+    const nodes: SearchProductNode[] = (result?.nodes ?? []).map((n) => ({
       ...n,
       productName: n.itemName ?? n.productName ?? '',
     }));

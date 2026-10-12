@@ -5,6 +5,16 @@ import { DataSource } from 'typeorm';
 import { ReelsQueueService } from './reels-queue.service.js';
 import { GeminiCaptionService } from './gemini-caption.service.js';
 
+/** Linha devolvida pela consulta do Maestro (DECIMAL chega como string). */
+interface IOfferToPublish {
+  id: string;
+  title: string;
+  discounted_price: string;
+  original_price: string;
+  link: string;
+  video_url: string;
+}
+
 @Injectable()
 export class AutoPublishService {
   private readonly logger = new Logger(AutoPublishService.name);
@@ -38,7 +48,7 @@ export class AutoPublishService {
       // 2. Tem videoUrl preenchido (sem vídeo = sem Reel)
       // 3. NÃO existe na publish_queue ainda
       // 4. Está ACTIVE
-      const result = await this.dataSource.query(`
+      const result = await this.dataSource.query<IOfferToPublish[]>(`
         SELECT o.id, o.title, o.discounted_price, o.original_price, o.link, o.video_url
         FROM offers o
         LEFT JOIN publish_queue pq ON pq.offer_id = o.id

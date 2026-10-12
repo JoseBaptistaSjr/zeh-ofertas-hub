@@ -1,13 +1,28 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
+import { AxiosError } from 'axios';
 import {
   findMissingEnv,
   IntegrationDisabledError,
 } from '../../../../shared/integrations/integration-disabled.error';
 
 const INSTAGRAM_ENV = ['INSTAGRAM_ACCOUNT_ID', 'META_ACCESS_TOKEN'] as const;
-import { AxiosError } from 'axios';
+
+/** Respostas da Graph API usadas aqui (só os campos lidos). */
+interface IMetaIdResponse {
+  id: string;
+}
+interface IMetaContainerStatus {
+  status_code: string;
+  status?: string;
+}
+interface IMetaTokenResponse {
+  access_token?: string;
+}
+interface IMetaErrorBody {
+  error?: { code?: number | string; message?: string; type?: string };
+}
 
 @Injectable()
 export class InstagramApiService {
@@ -54,15 +69,19 @@ export class InstagramApiService {
     this.assertEnabled();
     const url = `${this.BASE_URL}/${this.accountId}/media`;
     try {
-      const { data } = await this.httpService.axiosRef.post(url, null, {
-        params: {
-          media_type: 'REELS',
-          video_url: videoUrl,
-          caption,
-          access_token: this.accessToken,
+      const { data } = await this.httpService.axiosRef.post<IMetaIdResponse>(
+        url,
+        null,
+        {
+          params: {
+            media_type: 'REELS',
+            video_url: videoUrl,
+            caption,
+            access_token: this.accessToken,
+          },
         },
-      });
-      return data.id as string;
+      );
+      return data.id;
     } catch (error) {
       const message = this.extractMetaError(error);
       this.logger.error(`createReelContainer failed: ${message}`, videoUrl);
@@ -80,16 +99,16 @@ export class InstagramApiService {
     this.assertEnabled();
     const url = `${this.BASE_URL}/${creationId}`;
     try {
-      const { data } = await this.httpService.axiosRef.get(url, {
-        params: {
-          fields: 'status_code,status',
-          access_token: this.accessToken,
-        },
-      });
+      const { data } =
+        await this.httpService.axiosRef.get<IMetaContainerStatus>(url, {
+          params: {
+            fields: 'status_code,status',
+            access_token: this.accessToken,
+          },
+        });
       return {
-        statusCode: data.status_code as string,
-        errorMessage:
-          data.status_code === 'ERROR' ? (data.status as string) : undefined,
+        statusCode: data.status_code,
+        errorMessage: data.status_code === 'ERROR' ? data.status : undefined,
       };
     } catch (error) {
       const message = this.extractMetaError(error);
@@ -106,13 +125,17 @@ export class InstagramApiService {
     this.assertEnabled();
     const url = `${this.BASE_URL}/${this.accountId}/media_publish`;
     try {
-      const { data } = await this.httpService.axiosRef.post(url, null, {
-        params: {
-          creation_id: creationId,
-          access_token: this.accessToken,
+      const { data } = await this.httpService.axiosRef.post<IMetaIdResponse>(
+        url,
+        null,
+        {
+          params: {
+            creation_id: creationId,
+            access_token: this.accessToken,
+          },
         },
-      });
-      return data.id as string;
+      );
+      return data.id;
     } catch (error) {
       const message = this.extractMetaError(error);
       this.logger.error(`publishReel failed: ${message}`, creationId);
@@ -188,7 +211,7 @@ export class InstagramApiService {
     }
 
     try {
-      const { data } = await this.httpService.axiosRef.get(
+      const { data } = await this.httpService.axiosRef.get<IMetaTokenResponse>(
         `${this.BASE_URL}/oauth/access_token`,
         {
           params: {
@@ -224,7 +247,7 @@ export class InstagramApiService {
 
   private extractMetaError(error: unknown): string {
     if (error instanceof AxiosError && error.response?.data) {
-      const metaError = error.response.data.error;
+      const metaError = (error.response.data as IMetaErrorBody).error;
       if (metaError) {
         return `Meta API Error ${metaError.code ?? ''}: ${metaError.message ?? 'Unknown'} (type: ${metaError.type ?? 'unknown'})`;
       }
