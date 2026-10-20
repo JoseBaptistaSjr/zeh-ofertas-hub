@@ -1,4 +1,5 @@
 import { Controller, Get, Param, ParseUUIDPipe, Res } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { ApiTags, ApiOperation, ApiParam } from '@nestjs/swagger';
 import { Public } from '../../shared/decorators/public.decorator';
 import type { Response } from 'express';
@@ -7,6 +8,8 @@ import type { Response } from 'express';
 @Public()
 @Controller('app')
 export class DeepLinkController {
+  constructor(private readonly config: ConfigService) {}
+
   @ApiOperation({
     summary: 'Redirect para abrir oferta no app mobile (Instagram Stories)',
   })
@@ -24,7 +27,8 @@ export class DeepLinkController {
     // O id já é um UUID validado; mesmo assim os valores entram no HTML/JS
     // serializados, nunca concatenados crus.
     const appScheme = `zehofertasapp://offer/${id}`;
-    const webFallback = `https://zeh-ofertas-hub.onrender.com/offers/${id}`;
+    const appUrl = this.config.get<string>('APP_URL', 'http://localhost:3000');
+    const webFallback = `${appUrl}/offers/${id}`;
 
     // Página HTML que tenta abrir o app, senão redireciona
     res.type('html').send(`
