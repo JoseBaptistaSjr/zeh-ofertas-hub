@@ -227,7 +227,7 @@ Dentro do compose a API acessa o banco e o Redis pelo nome do serviço (`db`, `r
 
 ```bash
 npm test          # 103 unitários
-npm run test:e2e  # 46 e2e de segurança e modo demo (sem banco: controllers e guards reais, resto mockado)
+npm run test:e2e  # 47 e2e de segurança e modo demo (sem banco: controllers e guards reais, resto mockado)
 ```
 
 Os e2e não precisam de Postgres nem de migrations: sobem a aplicação Nest com os controllers e guards reais e mockam use cases e repositórios. É o que o CI roda a cada PR.

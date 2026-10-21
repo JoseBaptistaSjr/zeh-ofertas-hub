@@ -29,6 +29,7 @@ import { UserRole } from '../../src/modules/users/domain/user-role.enum';
 export const TEST_JWT_SECRET = 'e2e-test-secret-'.padEnd(64, 'x');
 export const TEST_META_APP_SECRET = 'e2e-meta-app-secret';
 export const TEST_WEBHOOK_VERIFY_TOKEN = 'e2e-verify-token';
+export const TEST_APP_URL = 'http://api.zeh.test';
 
 export const TEST_USERS = {
   admin: { id: randomUUID(), email: 'admin@zeh.test', role: UserRole.ADMIN },
@@ -70,6 +71,7 @@ export async function createSecurityTestApp(): Promise<ISecurityTestApp> {
             JWT_SECRET: TEST_JWT_SECRET,
             META_APP_SECRET: TEST_META_APP_SECRET,
             WEBHOOK_VERIFY_TOKEN: TEST_WEBHOOK_VERIFY_TOKEN,
+            APP_URL: TEST_APP_URL,
           }),
         ],
       }),

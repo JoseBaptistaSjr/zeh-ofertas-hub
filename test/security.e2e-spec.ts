@@ -4,6 +4,7 @@ import { UserRole } from '../src/modules/users/domain/user-role.enum';
 import {
   createSecurityTestApp,
   ISecurityTestApp,
+  TEST_APP_URL,
   TEST_USERS,
 } from './helpers/create-security-test-app';
 
@@ -199,6 +200,12 @@ describe('Security (e2e): autorização por papel', () => {
     it('UUID válido → 200 com HTML', async () => {
       const res = await http().get(`/app/offer/${id}`).expect(200);
       expect(res.text).toContain(`zehofertasapp://offer/${id}`);
+    });
+
+    it('link de fallback usa o APP_URL, não um endereço fixo', async () => {
+      const res = await http().get(`/app/offer/${id}`).expect(200);
+      expect(res.text).toContain(`${TEST_APP_URL}/offers/${id}`);
+      expect(res.text).not.toContain('onrender.com');
     });
   });
 });
