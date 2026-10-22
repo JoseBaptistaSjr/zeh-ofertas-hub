@@ -1,4 +1,13 @@
-import { IsEnum, IsIn, IsInt, IsOptional, IsString, Max, Min, MinLength } from 'class-validator';
+import {
+  IsEnum,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+  MinLength,
+} from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 import { OfferStore } from '../../domain/offer-store.enum';
 import { OfferStatus } from '../../domain/offer-status.enum';

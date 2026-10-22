@@ -36,6 +36,15 @@ form.addEventListener('submit', async e => {
       throw new Error(Array.isArray(msg) ? msg.join('; ') : msg);
     }
 
+    // O painel é só para ADMIN: contas do app (USER) recebem 403 em tudo
+    const meRes = await fetch(API + '/auth/me', {
+      headers: { Authorization: 'Bearer ' + data.accessToken },
+    });
+    const me = meRes.ok ? await meRes.json() : null;
+    if (!me || me.role !== 'ADMIN') {
+      throw new Error('Esta conta não tem acesso ao painel administrativo.');
+    }
+
     localStorage.setItem('token', data.accessToken);
     window.location.href = 'index.html';
   } catch (err) {

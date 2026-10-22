@@ -71,7 +71,11 @@ describe('WishlistService', () => {
 
     it('should ADD item and return isFavorite: true when not yet in wishlist', async () => {
       mockWishlistRepo.findOne.mockResolvedValue(null);
-      mockWishlistRepo.save.mockResolvedValue({ userId, offerId, createdAt: new Date() });
+      mockWishlistRepo.save.mockResolvedValue({
+        userId,
+        offerId,
+        createdAt: new Date(),
+      });
 
       const result = await service.toggleFavorite(userId, offerId);
 
@@ -134,7 +138,10 @@ describe('WishlistService', () => {
         'w.user_id = :userId',
         { userId },
       );
-      expect(mockQueryBuilder.orderBy).toHaveBeenCalledWith('w.created_at', 'DESC');
+      expect(mockQueryBuilder.orderBy).toHaveBeenCalledWith(
+        'w.created_at',
+        'DESC',
+      );
       expect(mockQueryBuilder.getMany).toHaveBeenCalled();
     });
 

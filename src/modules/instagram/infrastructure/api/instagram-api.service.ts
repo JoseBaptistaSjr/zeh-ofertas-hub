@@ -2,47 +2,86 @@ import { Injectable, Logger } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
 import { AxiosError } from 'axios';
+import {
+  findMissingEnv,
+  IntegrationDisabledError,
+} from '../../../../shared/integrations/integration-disabled.error';
+
+const INSTAGRAM_ENV = ['INSTAGRAM_ACCOUNT_ID', 'META_ACCESS_TOKEN'] as const;
+
+/** Respostas da Graph API usadas aqui (só os campos lidos). */
+interface IMetaIdResponse {
+  id: string;
+}
+interface IMetaContainerStatus {
+  status_code: string;
+  status?: string;
+}
+interface IMetaTokenResponse {
+  access_token?: string;
+}
+interface IMetaErrorBody {
+  error?: { code?: number | string; message?: string; type?: string };
+}
 
 @Injectable()
 export class InstagramApiService {
   private readonly logger = new Logger(InstagramApiService.name);
   private readonly BASE_URL = 'https://graph.facebook.com/v25.0';
-  private readonly accountId: string;
-  private accessToken: string;
+  private readonly accountId: string = '';
+  private accessToken: string = '';
+  private readonly missingEnv: string[];
 
   constructor(
     private readonly httpService: HttpService,
     private readonly config: ConfigService,
   ) {
-    const accountId = this.config.get<string>('INSTAGRAM_ACCOUNT_ID');
-    const accessToken = this.config.get<string>('META_ACCESS_TOKEN');
-
-    if (!accountId || !accessToken) {
-      throw new Error(
-        'INSTAGRAM_ACCOUNT_ID and META_ACCESS_TOKEN must be defined in .env',
+    this.missingEnv = findMissingEnv(this.config, INSTAGRAM_ENV);
+    if (this.missingEnv.length > 0) {
+      this.logger.warn(
+        `Instagram desligado (modo demo): defina ${this.missingEnv.join(', ')} para publicar Reels e responder comentários`,
       );
+      return;
     }
 
-    this.accountId = accountId;
-    this.accessToken = accessToken;
+    this.accountId = this.config.getOrThrow<string>('INSTAGRAM_ACCOUNT_ID');
+    this.accessToken = this.config.getOrThrow<string>('META_ACCESS_TOKEN');
+  }
+
+  get isEnabled(): boolean {
+    return this.missingEnv.length === 0;
+  }
+
+  private assertEnabled(): void {
+    if (!this.isEnabled) {
+      throw new IntegrationDisabledError('Instagram', this.missingEnv);
+    }
   }
 
   /**
    * Passo 1: Cria um container de mídia Reel no Instagram.
    * Retorna o creation_id usado nas etapas seguintes.
    */
-  async createReelContainer(videoUrl: string, caption: string): Promise<string> {
+  async createReelContainer(
+    videoUrl: string,
+    caption: string,
+  ): Promise<string> {
+    this.assertEnabled();
     const url = `${this.BASE_URL}/${this.accountId}/media`;
     try {
-      const { data } = await this.httpService.axiosRef.post(url, null, {
-        params: {
-          media_type: 'REELS',
-          video_url: videoUrl,
-          caption,
-          access_token: this.accessToken,
+      const { data } = await this.httpService.axiosRef.post<IMetaIdResponse>(
+        url,
+        null,
+        {
+          params: {
+            media_type: 'REELS',
+            video_url: videoUrl,
+            caption,
+            access_token: this.accessToken,
+          },
         },
-      });
-      return data.id as string;
+      );
+      return data.id;
     } catch (error) {
       const message = this.extractMetaError(error);
       this.logger.error(`createReelContainer failed: ${message}`, videoUrl);
@@ -57,17 +96,19 @@ export class InstagramApiService {
   async checkContainerStatus(
     creationId: string,
   ): Promise<{ statusCode: string; errorMessage?: string }> {
+    this.assertEnabled();
     const url = `${this.BASE_URL}/${creationId}`;
     try {
-      const { data } = await this.httpService.axiosRef.get(url, {
-        params: {
-          fields: 'status_code,status',
-          access_token: this.accessToken,
-        },
-      });
+      const { data } =
+        await this.httpService.axiosRef.get<IMetaContainerStatus>(url, {
+          params: {
+            fields: 'status_code,status',
+            access_token: this.accessToken,
+          },
+        });
       return {
-        statusCode: data.status_code as string,
-        errorMessage: data.status_code === 'ERROR' ? (data.status as string) : undefined,
+        statusCode: data.status_code,
+        errorMessage: data.status_code === 'ERROR' ? data.status : undefined,
       };
     } catch (error) {
       const message = this.extractMetaError(error);
@@ -81,15 +122,20 @@ export class InstagramApiService {
    * Retorna o ID final da postagem publicada.
    */
   async publishReel(creationId: string): Promise<string> {
+    this.assertEnabled();
     const url = `${this.BASE_URL}/${this.accountId}/media_publish`;
     try {
-      const { data } = await this.httpService.axiosRef.post(url, null, {
-        params: {
-          creation_id: creationId,
-          access_token: this.accessToken,
+      const { data } = await this.httpService.axiosRef.post<IMetaIdResponse>(
+        url,
+        null,
+        {
+          params: {
+            creation_id: creationId,
+            access_token: this.accessToken,
+          },
         },
-      });
-      return data.id as string;
+      );
+      return data.id;
     } catch (error) {
       const message = this.extractMetaError(error);
       this.logger.error(`publishReel failed: ${message}`, creationId);
@@ -101,6 +147,7 @@ export class InstagramApiService {
    * Responde a um comentário no Instagram via Graph API.
    */
   async replyToComment(commentId: string, message: string): Promise<void> {
+    this.assertEnabled();
     try {
       await this.httpService.axiosRef.post(
         `${this.BASE_URL}/${commentId}/replies`,
@@ -125,6 +172,7 @@ export class InstagramApiService {
    * Requer permissão pages_messaging — pode falhar se não aprovada.
    */
   async sendPrivateReply(commentId: string, message: string): Promise<void> {
+    this.assertEnabled();
     try {
       await this.httpService.axiosRef.post(
         `${this.BASE_URL}/${commentId}/private_replies`,
@@ -139,7 +187,9 @@ export class InstagramApiService {
       this.logger.log(`Private reply sent for comment ${commentId}`);
     } catch (err) {
       const errorMsg = this.extractMetaError(err);
-      this.logger.warn(`Private reply failed for comment ${commentId}: ${errorMsg}`);
+      this.logger.warn(
+        `Private reply failed for comment ${commentId}: ${errorMsg}`,
+      );
       // NÃO relança — DM é best-effort, o comentário público é o fallback
     }
   }
@@ -149,16 +199,19 @@ export class InstagramApiService {
    * Retorna o novo token ou null se falhar.
    */
   async refreshLongLivedToken(): Promise<string | null> {
+    this.assertEnabled();
     const clientId = this.config.get<string>('FACEBOOK_CLIENT_ID');
     const clientSecret = this.config.get<string>('FACEBOOK_CLIENT_SECRET');
 
     if (!clientId || !clientSecret) {
-      this.logger.warn('FACEBOOK_CLIENT_ID or FACEBOOK_CLIENT_SECRET not set — token refresh skipped');
+      this.logger.warn(
+        'FACEBOOK_CLIENT_ID or FACEBOOK_CLIENT_SECRET not set — token refresh skipped',
+      );
       return null;
     }
 
     try {
-      const { data } = await this.httpService.axiosRef.get(
+      const { data } = await this.httpService.axiosRef.get<IMetaTokenResponse>(
         `${this.BASE_URL}/oauth/access_token`,
         {
           params: {
@@ -194,7 +247,7 @@ export class InstagramApiService {
 
   private extractMetaError(error: unknown): string {
     if (error instanceof AxiosError && error.response?.data) {
-      const metaError = error.response.data.error;
+      const metaError = (error.response.data as IMetaErrorBody).error;
       if (metaError) {
         return `Meta API Error ${metaError.code ?? ''}: ${metaError.message ?? 'Unknown'} (type: ${metaError.type ?? 'unknown'})`;
       }

@@ -3,6 +3,10 @@ import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { OfferCategory } from '../../domain/offer-category.enum';
+import {
+  geminiText,
+  IGeminiGenerateContentResponse,
+} from '../../../../shared/integrations/gemini-response.interface';
 
 @Injectable()
 export class GeminiCategorizationService {
@@ -17,7 +21,10 @@ export class GeminiCategorizationService {
     this.apiKey = this.configService.get<string>('GEMINI_API_KEY', '');
   }
 
-  async categorize(title: string, description?: string): Promise<OfferCategory> {
+  async categorize(
+    title: string,
+    description?: string,
+  ): Promise<OfferCategory> {
     if (!this.apiKey) {
       return OfferCategory.OTHER;
     }
@@ -27,7 +34,7 @@ export class GeminiCategorizationService {
 
     try {
       const response = await firstValueFrom(
-        this.httpService.post(
+        this.httpService.post<IGeminiGenerateContentResponse>(
           `${this.apiUrl}?key=${this.apiKey}`,
           {
             contents: [
@@ -39,8 +46,7 @@ export class GeminiCategorizationService {
         ),
       );
 
-      const text: string =
-        response.data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim().toUpperCase() ?? '';
+      const text = geminiText(response.data)?.trim().toUpperCase() ?? '';
 
       const validCategories = Object.values(OfferCategory) as string[];
       if (validCategories.includes(text)) {

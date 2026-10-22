@@ -1,0 +1,5 @@
+# Commits só de formatação, ignorados pelo git blame (o GitHub lê este arquivo automaticamente).
+# Uso local: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style: apply Prettier to the whole codebase
+dea35575a8b62856f66b151ba2a7af754e2f8b95

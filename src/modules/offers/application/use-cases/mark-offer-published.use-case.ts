@@ -1,4 +1,9 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Offer } from '../../domain/offer.entity';
 import type { IOffersRepository } from '../../domain/offers-repository.interface';
 import { OFFERS_REPOSITORY } from '../../domain/offers-repository.interface';
@@ -19,7 +24,9 @@ export class MarkOfferPublishedUseCase {
     }
 
     if (offer.publishTarget === PublishTarget.APP_ONLY) {
-      throw new BadRequestException('Cannot mark as published: publishTarget is APP_ONLY');
+      throw new BadRequestException(
+        'Cannot mark as published: publishTarget is APP_ONLY',
+      );
     }
 
     await this.offersRepository.update(id, { publishedAt: new Date() });

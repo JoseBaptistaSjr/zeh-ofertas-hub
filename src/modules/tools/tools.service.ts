@@ -1,6 +1,24 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
+import type { Cache } from 'cache-manager';
 import axios from 'axios';
 import * as cheerio from 'cheerio';
+import {
+  assertAllowedScrapeUrl,
+  DisallowedUrlError,
+} from './application/url-allowlist';
+
+const MAX_REDIRECTS = 5;
+const REQUEST_TIMEOUT_MS = 8000;
+const MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
+const CACHE_PREFIX = 'tools:extract-image:';
+const SUCCESS_TTL_MS = 6 * 60 * 60 * 1000;
+const FAILURE_TTL_MS = 10 * 60 * 1000;
+
+interface IFetchResult {
+  status: number;
+  html: string;
+}
 
 export interface ExtractImageResult {
   imageUrl: string | null;
@@ -14,33 +32,92 @@ export interface ExtractImageBatchItem extends ExtractImageResult {
 
 @Injectable()
 export class ToolsService {
-  private readonly cache = new Map<string, ExtractImageResult>();
+  private readonly logger = new Logger(ToolsService.name);
   private readonly userAgent =
     'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)';
   private readonly googlebotAgent =
     'Googlebot/2.1 (+http://www.google.com/bot.html)';
 
+  constructor(@Inject(CACHE_MANAGER) private readonly cacheManager: Cache) {}
+
   async extractImage(link: string): Promise<ExtractImageResult> {
-    if (this.cache.has(link)) {
-      return this.cache.get(link)!;
+    // Defesa em profundidade: o DTO já valida, mas o service nunca acessa
+    // uma URL fora da allowlist, venha de onde vier.
+    assertAllowedScrapeUrl(link);
+
+    const cacheKey = CACHE_PREFIX + link;
+    const cached = await this.cacheManager.get<ExtractImageResult>(cacheKey);
+    if (cached) {
+      return cached;
     }
 
-    try {
-      const response = await axios.get(link, {
-        headers: { 'User-Agent': this.userAgent },
-        timeout: 8000,
-        maxRedirects: 5,
+    const result = await this.scrape(link);
+    const ttl = result.status === 'SUCCESS' ? SUCCESS_TTL_MS : FAILURE_TTL_MS;
+    await this.cacheManager.set(cacheKey, result, ttl);
+    return result;
+  }
+
+  /**
+   * GET seguindo redirects MANUALMENTE: cada salto é validado contra a
+   * allowlist antes da próxima requisição (axios com maxRedirects seguiria
+   * um redirect para um host interno sem perguntar).
+   * Retorna null se algum salto sair da allowlist.
+   */
+  private async fetchHtml(
+    link: string,
+    userAgent: string,
+  ): Promise<IFetchResult | null> {
+    let current = assertAllowedScrapeUrl(link);
+
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      const response = await axios.get<string>(current.toString(), {
+        headers: { 'User-Agent': userAgent },
+        timeout: REQUEST_TIMEOUT_MS,
+        maxRedirects: 0,
+        maxContentLength: MAX_RESPONSE_BYTES,
+        responseType: 'text',
         validateStatus: () => true,
       });
 
-      if (response.status !== 200) {
-        const blocked: ExtractImageResult = { imageUrl: null, originalPrice: null, status: 'BLOCKED' };
-        this.cache.set(link, blocked);
+      const location = response.headers?.location as string | undefined;
+      if (response.status >= 300 && response.status < 400 && location) {
+        try {
+          current = assertAllowedScrapeUrl(
+            new URL(location, current).toString(),
+          );
+        } catch (err) {
+          if (err instanceof DisallowedUrlError) {
+            this.logger.warn(`Redirect bloqueado: ${link} → ${err.url}`);
+            return null;
+          }
+          throw err;
+        }
+        continue;
+      }
+
+      return { status: response.status, html: response.data };
+    }
+
+    this.logger.warn(`Redirects demais (> ${MAX_REDIRECTS}): ${link}`);
+    return null;
+  }
+
+  private async scrape(link: string): Promise<ExtractImageResult> {
+    const blocked: ExtractImageResult = {
+      imageUrl: null,
+      originalPrice: null,
+      status: 'BLOCKED',
+    };
+
+    try {
+      const response = await this.fetchHtml(link, this.userAgent);
+
+      if (!response || response.status !== 200) {
         return blocked;
       }
 
       // Normaliza o HTML para remover variações de encoding antes das regex
-      const html = (response.data as string)
+      const html = response.html
         .replace(/&quot;/g, '"')
         .replace(/&amp;/g, '&')
         .replace(/&#34;/g, '"')
@@ -89,38 +166,44 @@ export class ToolsService {
 
       // ── Debug: log contexto quando ambas as regex falham ───
       if (!cleanImageUrl && !originalPrice) {
-        const imgContext   = html.indexOf('"images"');
+        const imgContext = html.indexOf('"images"');
         const priceContext = html.indexOf('price_before_discount');
         console.log(`[Scraper] Regex falhou para: ${link}`);
         if (imgContext > -1) {
-          console.log(`[Scraper] images context: ...${html.substring(imgContext, imgContext + 200)}...`);
+          console.log(
+            `[Scraper] images context: ...${html.substring(imgContext, imgContext + 200)}...`,
+          );
         }
         if (priceContext > -1) {
-          console.log(`[Scraper] price context: ...${html.substring(priceContext, priceContext + 100)}...`);
+          console.log(
+            `[Scraper] price context: ...${html.substring(priceContext, priceContext + 100)}...`,
+          );
         } else {
           console.log('[Scraper] price_before_discount não encontrado no HTML');
         }
 
         // ── Segunda estratégia: Googlebot UA → schema.org ───
         try {
-          const googleResponse = await axios.get(link, {
-            headers: { 'User-Agent': this.googlebotAgent },
-            timeout: 8000,
-            maxRedirects: 5,
-            validateStatus: () => true,
-          });
+          const googleResponse = await this.fetchHtml(
+            link,
+            this.googlebotAgent,
+          );
 
-          if (googleResponse.status === 200) {
-            const gHtml = googleResponse.data as string;
+          if (googleResponse && googleResponse.status === 200) {
+            const gHtml = googleResponse.html;
 
             // Schema.org price extraction
             if (!originalPrice) {
-              const schemaPrice = gHtml.match(/"price"\s*:\s*"(\d+(?:\.\d{1,2})?)"/);
+              const schemaPrice = gHtml.match(
+                /"price"\s*:\s*"(\d+(?:\.\d{1,2})?)"/,
+              );
               if (schemaPrice) {
                 const parsed = parseFloat(schemaPrice[1]);
                 if (parsed > 0) {
                   originalPrice = parsed;
-                  console.log(`[Scraper] Price from schema.org: R$ ${originalPrice}`);
+                  console.log(
+                    `[Scraper] Price from schema.org: R$ ${originalPrice}`,
+                  );
                 }
               }
             }
@@ -133,7 +216,9 @@ export class ToolsService {
                 $('link[rel="image_src"]').attr('href') ??
                 null;
               if (ogImageUrl) {
-                console.log(`[Scraper] Image from Googlebot: ${ogImageUrl.substring(0, 80)}...`);
+                console.log(
+                  `[Scraper] Image from Googlebot: ${ogImageUrl.substring(0, 80)}...`,
+                );
               }
             }
           }
@@ -143,18 +228,12 @@ export class ToolsService {
       }
 
       const imageUrl = cleanImageUrl || ogImageUrl || null;
-      const result: ExtractImageResult = {
+      return {
         imageUrl,
         originalPrice,
         status: imageUrl || originalPrice ? 'SUCCESS' : 'NOT_FOUND',
       };
-
-      this.cache.set(link, result);
-      return result;
-
     } catch {
-      const blocked: ExtractImageResult = { imageUrl: null, originalPrice: null, status: 'BLOCKED' };
-      this.cache.set(link, blocked);
       return blocked;
     }
   }
@@ -167,7 +246,7 @@ export class ToolsService {
       results.push({ link, ...result });
 
       if (results.length < links.length) {
-        await new Promise(resolve => setTimeout(resolve, 300));
+        await new Promise((resolve) => setTimeout(resolve, 300));
       }
     }
 

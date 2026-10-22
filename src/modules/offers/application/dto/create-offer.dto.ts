@@ -20,12 +20,12 @@ export class CreateOfferDto {
   @IsString()
   title: string;
 
-  @ApiProperty({ example: 9499.00 })
+  @ApiProperty({ example: 9499.0 })
   @IsNumber()
   @Min(0)
   originalPrice: number;
 
-  @ApiProperty({ example: 7299.00 })
+  @ApiProperty({ example: 7299.0 })
   @IsNumber()
   @Min(0)
   discountedPrice: number;
@@ -47,7 +47,9 @@ export class CreateOfferDto {
   @IsString()
   description?: string;
 
-  @ApiPropertyOptional({ example: 'https://images.unsplash.com/photo-xxx?w=600' })
+  @ApiPropertyOptional({
+    example: 'https://images.unsplash.com/photo-xxx?w=600',
+  })
   @IsOptional()
   @IsUrl()
   imageUrl?: string;

@@ -4,7 +4,8 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  // rawBody: necessário para validar a assinatura HMAC dos webhooks da Meta
+  const app = await NestFactory.create(AppModule, { rawBody: true });
 
   app.enableCors({
     origin: '*',
@@ -22,7 +23,9 @@ async function bootstrap() {
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Ofertas do Zeh — API')
-    .setDescription('API do ecossistema de automação para afiliados. Motor de Reels, Webhooks Instagram, Wishlist, Deep Linking e mais.')
+    .setDescription(
+      'API do ecossistema de automação para afiliados. Motor de Reels, Webhooks Instagram, Wishlist, Deep Linking e mais.',
+    )
     .setVersion('1.0')
     .addBearerAuth(
       { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
@@ -50,4 +53,4 @@ async function bootstrap() {
 
   await app.listen(process.env.PORT ?? 3000);
 }
-bootstrap();
+void bootstrap();

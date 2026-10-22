@@ -8,6 +8,7 @@ import { IVideoStorage } from '../../domain/video-storage.interface';
 
 @Injectable()
 export class LocalVideoStorageService implements IVideoStorage {
+  readonly isEnabled = true;
   private readonly logger = new Logger(LocalVideoStorageService.name);
   private readonly storageDir: string;
   private readonly appUrl: string;
@@ -40,7 +41,9 @@ export class LocalVideoStorageService implements IVideoStorage {
     return `${this.appUrl}/temp-reels/${filename}`;
   }
 
-  async cleanup(filename: string): Promise<void> {
+  async cleanup(publicUrl: string): Promise<void> {
+    // basename: a chave é o último segmento da URL e nunca sai da pasta
+    const filename = path.basename(new URL(publicUrl).pathname);
     const filePath = path.join(this.storageDir, filename);
     await fs.promises.unlink(filePath).catch((err: NodeJS.ErrnoException) => {
       if (err.code !== 'ENOENT') throw err;

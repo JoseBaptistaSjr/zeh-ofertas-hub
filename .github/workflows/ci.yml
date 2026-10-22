@@ -7,12 +7,32 @@ on:
     branches: [main, develop]
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      # ESLint de verdade (sem --fix): qualquer erro ou aviso falha o job
+      - name: Lint
+        run: npm run lint:check
+
   build-and-test:
     runs-on: ubuntu-latest
 
     strategy:
       matrix:
-        node-version: [18, 20]
+        node-version: [20, 22]
 
     steps:
       - name: Checkout
@@ -28,31 +48,19 @@ jobs:
         run: npm ci
 
       - name: Type check
-        run: npx tsc --noEmit
+        run: npm run typecheck
 
       - name: Build
         run: npm run build
 
-      - name: Run tests
-        run: npm test -- --passWithNoTests --forceExit
+      # Sem --passWithNoTests: se a suíte sumir, o CI falha
+      - name: Unit tests
+        run: npm test
         env:
           NODE_ENV: test
 
-  lint:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Type check
-        run: npx tsc --noEmit
+      # E2E sem banco: controllers e guards reais, providers externos mockados
+      - name: E2E tests
+        run: npm run test:e2e
+        env:
+          NODE_ENV: test

@@ -10,17 +10,20 @@
 # ===========================================================
 
 ### Login (pública) — retorna accessToken
+### Credenciais lidas do .env (ADMIN_EMAIL / ADMIN_PASSWORD), as mesmas do npm run seed:admin.
+### Rotas sem @Public nem @Roles(USER) exigem papel ADMIN; USER recebe 403.
 # @name login
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
-  "email": "admin@zeh.com",
-  "password": "admin123"
+  "email": "{{$dotenv ADMIN_EMAIL}}",
+  "password": "{{$dotenv ADMIN_PASSWORD}}"
 }
 
 ###
-### Registro (pública) — cria usuário e retorna accessToken
+### Registro (pública) — cria usuário com papel USER e retorna accessToken
+### Enviar "role" no body é rejeitado com 400.
 POST {{baseUrl}}/auth/register
 Content-Type: application/json
 
@@ -41,7 +44,7 @@ Content-Type: application/json
 }
 
 ###
-### Perfil do usuário autenticado
+### Perfil do usuário autenticado — { id, email, name, role }
 GET {{baseUrl}}/auth/me
 Authorization: Bearer {{token}}
 
@@ -283,10 +286,14 @@ Authorization: Bearer {{token}}
 # ===========================================================
 
 ### Handshake de verificação (Meta envia isso automaticamente)
-GET {{baseUrl}}/webhooks/instagram?hub.mode=subscribe&hub.verify_token=ofertasdozeh_secreto_123&hub.challenge=123456789
+GET {{baseUrl}}/webhooks/instagram?hub.mode=subscribe&hub.verify_token={{$dotenv WEBHOOK_VERIFY_TOKEN}}&hub.challenge=123456789
 
 ###
 ### Simular webhook de comentário (testar localmente)
+### Sem o header X-Hub-Signature-256 válido a API responde 401. O REST Client não calcula HMAC;
+### para testar com assinatura, salve o corpo abaixo em body.json e use:
+###   SIG="sha256=$(openssl dgst -sha256 -hmac "$META_APP_SECRET" -r < body.json | cut -d' ' -f1)"
+###   curl -H 'Content-Type: application/json' -H "X-Hub-Signature-256: $SIG" --data-binary @body.json http://localhost:3000/webhooks/instagram
 POST {{baseUrl}}/webhooks/instagram
 Content-Type: application/json
 
@@ -351,11 +358,24 @@ Authorization: Bearer {{token}}
 # TOOLS — Extração de metadados
 # ===========================================================
 
-### Extrair imagem e preço de um link da Shopee
+### Extrair imagem e preço de um link da Shopee (ADMIN)
+### Só aceita https em shopee.com.br, www.shopee.com.br ou s.shopee.com.br; qualquer outro link → 400.
 POST {{baseUrl}}/tools/extract-image
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
   "link": "https://shopee.com.br/product/1601726530/23498785532"
+}
+
+###
+### Extrair em lote (ADMIN) — de 1 a 20 links, todos da allowlist
+POST {{baseUrl}}/tools/extract-image-batch
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "links": [
+    "https://shopee.com.br/product/1601726530/23498785532"
+  ]
 }

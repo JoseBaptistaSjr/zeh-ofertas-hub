@@ -58,14 +58,23 @@ export class ImportOffersCsvUseCase {
   async execute(buffer: Buffer): Promise<ImportCsvResult> {
     const batchId = crypto.randomUUID();
     const content = buffer.toString('utf-8');
-    const lines = content.split(/\r?\n/).filter(line => line.trim().length > 0);
+    const lines = content
+      .split(/\r?\n/)
+      .filter((line) => line.trim().length > 0);
 
     if (lines.length < 2) {
-      return { imported: 0, failed: 0, errors: ['Empty or invalid CSV file'], batchId };
+      return {
+        imported: 0,
+        failed: 0,
+        errors: ['Empty or invalid CSV file'],
+        batchId,
+      };
     }
 
     const separator = detectSeparator(lines[0]);
-    const headers = parseCsvRow(lines[0], separator).map(h => h.toLowerCase().trim());
+    const headers = parseCsvRow(lines[0], separator).map((h) =>
+      h.toLowerCase().trim(),
+    );
 
     let imported = 0;
     let failed = 0;
@@ -83,21 +92,28 @@ export class ImportOffersCsvUseCase {
         });
 
         const title = row['title'];
-        const discountedPriceStr = row['discountedprice'] ?? row['discounted_price'] ?? row['price'];
+        const discountedPriceStr =
+          row['discountedprice'] ?? row['discounted_price'] ?? row['price'];
         const originalPriceStr = row['originalprice'] ?? row['original_price'];
         const link = row['link'];
         const storeStr = (row['store'] ?? '').toUpperCase();
         const statusStr = (row['status'] ?? 'ACTIVE').toUpperCase();
 
         if (!title || !discountedPriceStr || !link || !storeStr) {
-          throw new Error(`Row ${i}: missing required fields (title, discountedPrice, link, store)`);
+          throw new Error(
+            `Row ${i}: missing required fields (title, discountedPrice, link, store)`,
+          );
         }
 
         const discountedPrice = parseFloat(discountedPriceStr);
-        const originalPrice = originalPriceStr ? parseFloat(originalPriceStr) : discountedPrice;
+        const originalPrice = originalPriceStr
+          ? parseFloat(originalPriceStr)
+          : discountedPrice;
 
         if (isNaN(discountedPrice)) {
-          throw new Error(`Row ${i}: invalid discountedPrice "${discountedPriceStr}"`);
+          throw new Error(
+            `Row ${i}: invalid discountedPrice "${discountedPriceStr}"`,
+          );
         }
 
         if (!Object.values(OfferStore).includes(storeStr as OfferStore)) {
@@ -106,7 +122,10 @@ export class ImportOffersCsvUseCase {
 
         const categoryStr = (row['category'] ?? '').toUpperCase();
         let category: OfferCategory;
-        if (categoryStr && Object.values(OfferCategory).includes(categoryStr as OfferCategory)) {
+        if (
+          categoryStr &&
+          Object.values(OfferCategory).includes(categoryStr as OfferCategory)
+        ) {
           category = categoryStr as OfferCategory;
         } else {
           category = await this.geminiService.categorize(title);
@@ -127,9 +146,10 @@ export class ImportOffersCsvUseCase {
           category,
           importBatch: batchId,
           couponCode: row['couponcode'] ?? row['coupon_code'] ?? undefined,
-          expiresAt: row['expiresat'] ?? row['expires_at']
-            ? new Date(row['expiresat'] ?? row['expires_at'])
-            : undefined,
+          expiresAt:
+            (row['expiresat'] ?? row['expires_at'])
+              ? new Date(row['expiresat'] ?? row['expires_at'])
+              : undefined,
           createdAt: now,
           updatedAt: now,
         });
@@ -138,7 +158,9 @@ export class ImportOffersCsvUseCase {
         imported++;
       } catch (err) {
         failed++;
-        errors.push(err instanceof Error ? err.message : `Row ${i}: unknown error`);
+        errors.push(
+          err instanceof Error ? err.message : `Row ${i}: unknown error`,
+        );
       }
     }
 

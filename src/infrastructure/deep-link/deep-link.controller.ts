@@ -1,4 +1,5 @@
-import { Controller, Get, Param, Res } from '@nestjs/common';
+import { Controller, Get, Param, ParseUUIDPipe, Res } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { ApiTags, ApiOperation, ApiParam } from '@nestjs/swagger';
 import { Public } from '../../shared/decorators/public.decorator';
 import type { Response } from 'express';
@@ -7,12 +8,27 @@ import type { Response } from 'express';
 @Public()
 @Controller('app')
 export class DeepLinkController {
-  @ApiOperation({ summary: 'Redirect para abrir oferta no app mobile (Instagram Stories)' })
-  @ApiParam({ name: 'id', type: String, description: 'ID da oferta' })
+  constructor(private readonly config: ConfigService) {}
+
+  @ApiOperation({
+    summary: 'Redirect para abrir oferta no app mobile (Instagram Stories)',
+  })
+  @ApiParam({
+    name: 'id',
+    type: String,
+    format: 'uuid',
+    description: 'ID da oferta',
+  })
   @Get('offer/:id')
-  redirectToApp(@Param('id') id: string, @Res() res: Response): void {
+  redirectToApp(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Res() res: Response,
+  ): void {
+    // O id já é um UUID validado; mesmo assim os valores entram no HTML/JS
+    // serializados, nunca concatenados crus.
     const appScheme = `zehofertasapp://offer/${id}`;
-    const webFallback = `https://zeh-ofertas-hub.onrender.com/offers/${id}`;
+    const appUrl = this.config.get<string>('APP_URL', 'http://localhost:3000');
+    const webFallback = `${appUrl}/offers/${id}`;
 
     // Página HTML que tenta abrir o app, senão redireciona
     res.type('html').send(`
@@ -27,12 +43,12 @@ export class DeepLinkController {
 <body>
   <div>
     <h2>🔥 Abrindo oferta...</h2>
-    <p>Se o app não abrir, <a href="${webFallback}">clique aqui</a></p>
+    <p>Se o app não abrir, <a href="${encodeURI(webFallback)}">clique aqui</a></p>
   </div>
   <script>
-    window.location.href = "${appScheme}";
+    window.location.href = ${JSON.stringify(appScheme)};
     setTimeout(function() {
-      window.location.href = "${webFallback}";
+      window.location.href = ${JSON.stringify(webFallback)};
     }, 2000);
   </script>
 </body>

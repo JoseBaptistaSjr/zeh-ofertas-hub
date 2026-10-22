@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { User } from './domain/user.entity';
 import { UserSchema } from './infrastructure/persistence/user.schema';
+import { UserRole } from './domain/user-role.enum';
 
 @Injectable()
 export class UsersService {
@@ -20,12 +21,18 @@ export class UsersService {
     await repo.update({ id: userId }, { pushToken });
   }
 
-  async create(data: { email: string; password: string; name?: string | null }): Promise<User> {
+  async create(data: {
+    email: string;
+    password: string;
+    name?: string | null;
+    role?: UserRole;
+  }): Promise<User> {
     const repo = this.dataSource.getRepository(UserSchema);
     const user = await repo.save({
       email: data.email,
       password: data.password,
       name: data.name,
+      role: data.role ?? UserRole.USER,
     });
     return user;
   }

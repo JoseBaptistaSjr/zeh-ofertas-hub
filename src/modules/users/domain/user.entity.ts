@@ -1,8 +1,11 @@
+import { UserRole } from './user-role.enum';
+
 export class User {
   readonly id: string;
   readonly email: string;
   readonly password: string;
   readonly name?: string | null;
+  readonly role: UserRole;
   readonly pushToken?: string | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
@@ -12,6 +15,7 @@ export class User {
     email: string;
     password: string;
     name?: string | null;
+    role?: UserRole;
     pushToken?: string | null;
     createdAt: Date;
     updatedAt: Date;
@@ -21,6 +25,7 @@ export class User {
       this.email = props.email;
       this.password = props.password;
       this.name = props.name;
+      this.role = props.role ?? UserRole.USER;
       this.pushToken = props.pushToken ?? null;
       this.createdAt = props.createdAt;
       this.updatedAt = props.updatedAt;
